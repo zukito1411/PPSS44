@@ -22,12 +22,11 @@ python3 integration/overlay.py build/engine
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 yes | sdkmanager --licenses >/dev/null 2>&1 || true
 sdkmanager --install 'build-tools;36.0.0' 'ndk;30.0.14904198' 'cmake;3.22.1'
-if [[ ! -e "$ANDROID_HOME/platforms/android-37/android.jar" ]]; then
-    for ch in 0 1 2 3; do
-        sdkmanager --channel="$ch" --install 'platforms;android-37' && break
-    done
+sdkmanager --list | grep -E 'platforms;android-37' || true
+if ! sdkmanager --install 'platforms;android-37.0'; then
+    sdkmanager --install 'platforms;android-37'
 fi
-test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+# Let AGP locate the major/minor SDK package using the Android repository metadata.
 cd "$android"
 num=${GITHUB_RUN_NUMBER:-1}
 bash gradlew :app:assembleFdroidRelease --no-daemon --stacktrace \

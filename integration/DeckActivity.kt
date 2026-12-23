@@ -2,6 +2,9 @@
 package com.bachatas4.android
 
 import android.content.Intent
+import android.os.Build
+import com.bachatas4.android.runtime.driver.BundledTurnipSpec
+import com.bachatas4.android.runtime.driver.BundledTurnipInstaller
 import com.bachatas4.android.runtime.settings.ProfileScope
 import com.bachatas4.android.runtime.settings.RuntimeProfileResolver
 import com.bachatas4.android.runtime.settings.RuntimeSettingCatalog
@@ -32,6 +35,21 @@ class DeckActivity : HomeActivity() {
     )
 
 
+    private fun defaultDriver(): String? {
+        val chip = Build.SOC_MODEL.orEmpty().uppercase()
+        if (!chip.contains("SM8735") && !chip.contains("8S GEN 4")) return null
+        return runCatching {
+            val pkg = BundledTurnipSpec.GEN8
+            BundledTurnipInstaller(
+                registryRoot = filesDir.toPath().resolve("vulkan-drivers/installed"),
+                openAsset = { assets.open(pkg.assetPath) },
+                packageSpec = pkg,
+            ).ensureInstalled().metadata.id
+        }.onFailure {
+            deliver("error", "Using the phone driver. You can try another in Advanced settings.")
+        }.getOrNull()
+    }
+
     private suspend fun updatePreset(text: String, initial: Boolean) = guard.withLock {
         val prefs = getSharedPreferences("ppss44", MODE_PRIVATE)
         if (initial && prefs.getBoolean("initialized", false)) return@withLock
@@ -40,12 +58,17 @@ class DeckActivity : HomeActivity() {
         val catalog = RuntimeSettingCatalog.loadFromResources()
         val resolver = RuntimeProfileResolver(catalog.shadPs4 + catalog.box64)
         val scope = ProfileScope.Global
+        val bundled = if (initial) defaultDriver() else null
         profiles.update(scope) { current ->
-            val next = current.copy(values = if (initial) values + current.values else current.values + values)
+            val next = current.copy(
+                values = if (initial) values + current.values else current.values + values,
+                driverId = current.driverId ?: bundled,
+            )
             resolver.resolve(next, null)
             next
         }
         prefs.edit().putBoolean("initialized", true).apply()
+        if (bundled != null) prefs.edit().putBoolean("autoDriver", true).apply()
     }
 
     override fun refreshLibrary() {

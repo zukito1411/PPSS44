@@ -1,6 +1,6 @@
 """Apply PPSS44 to an unmodified checkout at the pinned revision. No network or signing."""
 from pathlib import Path
-import sys, shutil
+import sys, shutil, hashlib
 
 root = Path(__file__).resolve().parent.parent
 android = Path(sys.argv[1]).resolve() / 'android/BachataS4/app'
@@ -57,6 +57,41 @@ edit(app/'service/EmulationService.kt',
                     }
                     sessionJob = scope.launch { runSession(gameId, gamePath, RuntimeVulkanDriver.valueOf(driverName)) }
                         .also { active -> active.invokeOnCompletion { gate.set(false) } }""")
+edit(app/'BachataNavHost.kt','if (showDriverSelection) {','''if (showDriverSelection &&
+                        context.getSharedPreferences("ppss44", 0).getBoolean("autoDriver", false)) {
+                        goToLibraryClearingSetup()
+                    } else if (showDriverSelection) {''')
+
+# Use the upstream Mesa driver with its notice. Preserve the full driver manager.
+for path in ['drivers/turnip-gen8-EMULATOR.zip','licenses/mesa-turnip-gen8-NOTICE.txt']:
+    original=android/'src/playstore/assets'/path
+    out=src/'assets'/path
+    if path.endswith('.zip'):
+        if hashlib.sha256(original.read_bytes()).hexdigest()!='5144c05fc8f724cd282807e3c3a2acfb3524df743f8c8ef9591e93744f097297':
+            raise ValueError('Unexpected Turnip archive')
+    out.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(original,out)
+
+# Keep the installer readable on narrow landscape screens.
+def component(name):
+    (target,)=android.parent.glob('**/src/main/kotlin/**/'+name+'.kt')
+    return target
+setup=component('SetupScreen')
+edit(setup, 'import androidx.compose.foundation.layout.Column', '''import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll''')
+edit(setup, 'Modifier.fillMaxSize().padding(contentPadding).padding(24.dp)',
+     'Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(12.dp)')
+edit(setup,'Modifier.size(96.dp)','Modifier.size(54.dp)')
+edit(setup,'"BACHATA S4"','"PPSS44"')
+edit(setup,'"Bachata S4 logo"','"PPSS44 logo"')
+edit(setup,'"A focused, controller-first game library."','"When setup finishes, tap the arrow to add your games."')
+edit(component('LibraryScreen'),'"Bachata S4 logo"','"PPSS44 logo"')
+theme=component('Theme')
+for old,new in [('0A0A0C','031D55'), ('1C1C20','083270'), ('26262B','13478A'),
+                ('F5F4F1','F5FAFF'), ('8B8D94','BAD7FF'), ('E8A33D','61DCFF'), ('1A1206','02183B')]:
+    edit(theme,'0xFF'+old,'0xFF'+new)
+
 dest=src/'java/space/co/ppss44'
 for p in [dest,src/'assets',src/'res/drawable-nodpi']:
     p.mkdir(exist_ok=True,parents=True)

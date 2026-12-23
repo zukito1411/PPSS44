@@ -20,6 +20,8 @@ with ZipFile(sys.argv[1]) as apk:
     check(apk.testzip() is None, "bad APK CRC")
     for name in ('index.html', 'home.js', 'logo.png', 'ppss44-default.json'):
         check(apk.getinfo('assets/' + name).file_size > 0, name)
+    check(hashlib.sha256(apk.read('assets/drivers/turnip-gen8-EMULATOR.zip')).hexdigest() ==
+          '5144c05fc8f724cd282807e3c3a2acfb3524df743f8c8ef9591e93744f097297', 'Gen8 driver')
     for lib in ('bachata_host_loader', 'bachata_host_box64', 'bachata_custom_vulkan'):
         arm64(apk.read('lib/arm64-v8a/lib' + lib + '.so'), lib)
     dex = [apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes\d*\.dex', n)]
