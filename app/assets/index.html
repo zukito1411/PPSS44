@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><title>PPSS44</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file: 'unsafe-inline'; script-src 'self' file:; img-src 'self' file: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="home.css">
+</head><body>
+<div id="sky"><svg viewBox="0 0 1600 760" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="ice" x1="0" y1=".4" x2=".87" y2=".9"><stop stop-color="#40ecff" stop-opacity=".8"/><stop offset=".46" stop-color="#41abff" stop-opacity=".3"/><stop offset=".73" stop-color="#85eaff" stop-opacity=".66"/><stop offset="1" stop-color="#559eff" stop-opacity=".06"/></linearGradient>
+<linearGradient id="deep" x2=".35" y2="1"><stop stop-color="#37c0ff" stop-opacity=".76"/><stop offset=".72" stop-color="#1479ff" stop-opacity=".03"/></linearGradient>
+<linearGradient id="violet" x2="1" y2=".35"><stop stop-color="#206bff" stop-opacity=".2"/><stop offset=".8" stop-color="#5687ff" stop-opacity=".5"/><stop offset="1" stop-color="#615eff" stop-opacity=".1"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<g class="swell">
+<path d="M-160 141 Q270 163 765 475 T1770 288 Q1202 735 684 478 T-160 302Z" fill="url(#violet)" opacity=".72"/>
+<path d="M-180 110 C400 109 617 853 1780 192 Q1170 855 476 419 T-180 390Z" fill="url(#deep)" opacity=".55"/>
+<path d="M-200 321 C400 -8 689 1040 1810 142" fill="none" stroke="#18ceff" stroke-width="42" opacity=".36" filter="url(#blur)"/>
+<path d="M-200 321 C400 -8 689 1040 1810 142 C665 1146 520 0 -200 306Z" fill="url(#ice)" opacity=".8"/>
+<path d="M-200 321 C400 -8 689 1040 1810 142" fill="none" stroke="#69e5ff" stroke-width="1.35" opacity=".85"/>
+<g id="bands" fill="none" stroke="#91ecff"></g>
+</g>
+<g id="dust" fill="#defaff"></g></svg></div>
+<header>
+<div class="word"><img src="logo.png" alt="" draggable="false">PPSS<span>44</span></div>
+<nav id="nav"></nav>
+<div class="clock"><span id="status"></span><time></time></div>
+</header>
+<main></main>
+<footer></footer>
+<div id="overlay" hidden></div><div id="toast" role="status"></div>
+<script src="profile.js"></script><script src="home.js"></script>
+</body></html>

@@ -1,0 +1,110 @@
+{
+  "7f3b198189cc1522f06084f3b25909c9a57de598": {
+    "audio.audio_backend": {
+      "kind": "ENUM",
+      "choices": [
+        "SDL",
+        "OpenAL"
+      ]
+    },
+    "gpu.copy_gpu_buffers": {
+      "kind": "BOOLEAN",
+      "choices": []
+    },
+    "gpu.direct_memory_access_enabled": {
+      "kind": "BOOLEAN",
+      "choices": []
+    },
+    "gpu.dump_shaders": {
+      "kind": "BOOLEAN",
+      "choices": []
+    },
+    "gpu.full_screen": {
+      "kind": "BOOLEAN",
+      "choices": []
+    },
+    "gpu.full_screen_mode": {
+      "kind": "ENUM",
+      "choices": [
+        "Windowed",
+        "Fullscreen",
+        "Borderless"
+      ]
+    },
+    "gpu.internal_screen_height": {
+      "kind": "INTEGER",
+      "choices": []
+    },
+    "gpu.internal_screen_width": {
+      "kind": "INTEGER",
+      "choices": []
+    },
+    "gpu.present_mode": {
+      "kind": "ENUM",
+      "choices": [
+        "Immediate",
+        "Mailbox",
+        "Fifo",
+        "FifoRelaxed"
+      ]
+    },
+    "vulkan.pipeline_cache_enabled": {
+      "kind": "BOOLEAN",
+      "choices": []
+    }
+  },
+  "be6bc2e9c60799e071dd2fafa6216e8d80ec619c": {
+    "audio.audio_backend": {
+      "kind": "ENUM",
+      "choices": [
+        "SDL",
+        "OpenAL"
+      ]
+    },
+    "gpu.copy_gpu_buffers": {
+      "kind": "BOOLEAN",
+      "choices": []
+    },
+    "gpu.direct_memory_access_enabled": {
+      "kind": "BOOLEAN",
+      "choices": []
+    },
+    "gpu.dump_shaders": {
+      "kind": "BOOLEAN",
+      "choices": []
+    },
+    "gpu.full_screen": {
+      "kind": "BOOLEAN",
+      "choices": []
+    },
+    "gpu.full_screen_mode": {
+      "kind": "ENUM",
+      "choices": [
+        "Windowed",
+        "Fullscreen",
+        "Borderless"
+      ]
+    },
+    "gpu.internal_screen_height": {
+      "kind": "INTEGER",
+      "choices": []
+    },
+    "gpu.internal_screen_width": {
+      "kind": "INTEGER",
+      "choices": []
+    },
+    "gpu.present_mode": {
+      "kind": "ENUM",
+      "choices": [
+        "Immediate",
+        "Mailbox",
+        "Fifo",
+        "FifoRelaxed"
+      ]
+    },
+    "vulkan.pipeline_cache_enabled": {
+      "kind": "BOOLEAN",
+      "choices": []
+    }
+  }
+}

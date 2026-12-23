@@ -1,0 +1,46 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+const {parseHTML}=await import(process.env.DOM_LIB||'linkedom/worker');
+const read=name=>readFileSync("app/assets/"+name,"utf8");
+let store={},calls=[];
+function setup(){
+ const {document,window}=parseHTML(read("index.html"));
+ window.HTMLElement.prototype.scrollIntoView=function(){};
+ window.HTMLElement.prototype.focus=function(){Object.defineProperty(document,"activeElement",{configurable:true,value:this});};
+ window.HTMLElement.prototype.getBoundingClientRect=function(){return {x:1,y:2,width:50,height:36}};
+ const env={document,window:{Deck:{send:(cmd,data)=>calls.push([cmd,data])},addEventListener(){}},innerHeight:400,innerWidth:875,console,
+  localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v},matchMedia:()=>({matches:false}),getComputedStyle:()=>({fontSize:"14px",getPropertyValue:()=>"10px"}),setInterval(){},setTimeout(){},clearTimeout(){}};
+ const ctx=vm.createContext(env);
+ vm.runInContext(read("profile.js")+"\n"+read("home.js"),ctx);
+ const q=s=>document.querySelector(s);
+ function tap(id){let el=q(`[data-action="${id}"]`);assert.ok(el,"expected button "+id);el.click();}
+ return {q,tap,receive:env.window.receive,ctx};
+}
+let {q,tap,receive,ctx}=setup();
+receive("status","built-in");
+assert.equal(q("h1").textContent,"Add a game");
+tap("activate");assert.equal(calls.at(-1)[0],"library");
+receive("synced",'[{"id":"CUSA15000","title":"Gundam Maxiboost ON"}]');
+assert.equal(q("h1").textContent,"Gundam Maxiboost ON");
+tap("activate");assert.deepEqual(calls.at(-1),["play",'{"id":"CUSA15000"}']);
+tap("saves-CUSA15000");assert.equal(calls.at(-1)[0],"zipList");
+receive("backups",JSON.stringify({id:"CUSA15000",items:[{name:"1700000000000-id.zip",bytes:4096}]}));
+tap("zipin");assert.equal(calls.at(-1)[0],"zipIn");
+tap("capture");assert.equal(calls.at(-1)[0],"zipSnapshot");
+tap("copy-0");tap("zipout");assert.equal(calls.at(-1)[0],"zipOut");
+tap("askrestore");tap("restore");assert.equal(calls.at(-1)[0],"zipRestore");
+tap("close");
+tap("settings");tap("mode-cool");assert.equal(calls.at(-1)[0],"apply");
+assert.equal(JSON.parse(calls.at(-1)[1]).values["gpu.internal_screen_height"],540);
+tap("mode-safe");assert.equal(JSON.parse(calls.at(-1)[1]).values["gpu.direct_memory_access_enabled"],false);
+tap("tab-explain");
+for(const act of ["heat","flicker","normal","stuck"]){tap("help-"+act);assert.ok(q(".sheet"));tap("close");}
+tap("tab-look");tap("motion");tap("time");tap("controls");tap("close");
+tap("tab-engine");tap("advanced");assert.equal(calls.at(-1)[0],"advanced");
+tap("home");
+receive("synced",'[{"id":"TEST00001","title":"<img src=x> Test"}]');
+assert.equal(q("h1").textContent,'<img src=x> Test');assert.ok(!q("h1 img"));
+receive("key","ArrowRight");assert.equal(q("h1").textContent,"Manage games");
+receive("synced","[]");assert.equal(q("h1").textContent,"Add a game");
+console.log("PASS: library sync, launch, save actions, profiles, help, controller navigation.");

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "values": {
+    "audio.audio_backend": "SDL",
+    "gpu.full_screen": true,
+    "gpu.full_screen_mode": "Fullscreen",
+    "gpu.internal_screen_width": 1280,
+    "gpu.internal_screen_height": 720,
+    "gpu.present_mode": "Mailbox",
+    "gpu.dump_shaders": false,
+    "vulkan.pipeline_cache_enabled": true
+  }
+}

@@ -1,0 +1,48 @@
+"""Fail the release if the app, native runtime or Android integration is incomplete."""
+import hashlib
+import io
+import json
+import re
+import sys
+from zipfile import ZipFile
+
+
+def check(ok, detail):
+    if not ok:
+        raise SystemExit("Invalid Android package: " + detail)
+
+
+def arm64(blob, name):
+    check(blob[:5] == b'\x7fELF\x02' and blob[18:20] == b'\xb7\x00', name)
+
+
+with ZipFile(sys.argv[1]) as apk:
+    check(apk.testzip() is None, "bad APK CRC")
+    for name in ('index.html', 'home.js', 'logo.png', 'ppss44-default.json'):
+        check(apk.getinfo('assets/' + name).file_size > 0, name)
+    for lib in ('bachata_host_loader', 'bachata_host_box64', 'bachata_custom_vulkan'):
+        arm64(apk.read('lib/arm64-v8a/lib' + lib + '.so'), lib)
+    dex = [apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes\d*\.dex', n)]
+    for cls in ('com/bachatas4/android/DeckActivity', 'com/bachatas4/android/MainActivity',
+                'com/bachatas4/android/service/EmulationService', 'space/co/ppss44/SaveVault'):
+        check(any(('L' + cls + ';').encode() in d for d in dex), cls)
+    xml = apk.read('AndroidManifest.xml')
+    for value in ('space.co.ppss44.integrated', 'com.bachatas4.android.DeckActivity'):
+        check(value.encode('utf-16le') in xml or value.encode() in xml, value)
+    data = json.loads(apk.read('assets/runtime/manifest.json'))
+    check(data.get('schemaVersion') == 2, 'runtime schema')
+    entries = data['files']
+    with ZipFile(io.BytesIO(apk.read('assets/runtime/runtime.zip'))) as z:
+        names = {f['path'] for f in entries}
+        check(len(names) == len(entries) == len(z.infolist()) and names == set(z.namelist()), 'inventory')
+        for record in entries:
+            name = record['path']
+            payload = z.read(name)
+            check(len(payload) == record['size'] and
+                  hashlib.sha256(payload).hexdigest() == record['sha256'], name)
+        for name in ('host/shadps4-arm64-fex', 'host/box64', 'host/ld-linux-aarch64.so.1',
+                     'host/lib/libvulkan_vortek.so'):
+            arm64(z.read(name), name)
+            print(name, z.getinfo(name).file_size, 'bytes')
+        check(z.getinfo('host/shadps4-arm64-fex').file_size > 1_000_000, 'missing engine')
+        print('Verified', len(entries), 'runtime files and Android integration.')
