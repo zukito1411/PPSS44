@@ -31,7 +31,9 @@ edit(manifest,'''android:name=".MainActivity"
             android:screenOrientation="landscape">''')
 edit(android/'build.gradle.kts','applicationId = "com.bachatas4.android"','applicationId = "space.co.ppss44.integrated"')
 edit(app/'BachataNavHost.kt','    val scope = rememberCoroutineScope()', '''    val scope = rememberCoroutineScope()
-    val source = (context as? android.app.Activity)?.intent
+    val hostActivity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+        .filterIsInstance<android.app.Activity>().firstOrNull()
+    val source = hostActivity?.intent
     val launchGame = source?.getStringExtra("ppss44_game")
     val openSettings = source?.getBooleanExtra("ppss44_settings", false) == true
     val deckLaunch = startDestination == BachataRoutes.Library && launchGame != null
@@ -45,7 +47,7 @@ edit(app/'BachataNavHost.kt','    val scope = rememberCoroutineScope()', '''    
         }
     }''')
 edit(app/'BachataNavHost.kt','onExit = { navController.popBackStack() },','''onExit = {
-                    if (deckLaunch && context is android.app.Activity) context.finish()
+                    if (deckLaunch && hostActivity != null) hostActivity.finish()
                     else navController.popBackStack()
                 },''')
 edit(app/'service/EmulationService.kt',

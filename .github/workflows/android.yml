@@ -18,10 +18,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ppss44-android
-  cancel-in-progress: false
-
 jobs:
   native:
     if: inputs.rebuild_core == true
@@ -78,6 +74,10 @@ jobs:
           retention-days: 1
 
   sign:
+    # Build independently, serialize signing so only one job can create the first key.
+    concurrency:
+      group: ppss44-android
+      cancel-in-progress: false
     needs: [native, build]
     if: always() && !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'zukito1411/PPSS44'
     runs-on: ubuntu-24.04

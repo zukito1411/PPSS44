@@ -3,6 +3,11 @@ package com.bachatas4.android
 
 import android.content.Intent
 import android.os.Build
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import java.io.File
 import com.bachatas4.android.runtime.driver.BundledTurnipSpec
 import com.bachatas4.android.runtime.driver.BundledTurnipInstaller
 import com.bachatas4.android.runtime.settings.ProfileScope
@@ -71,6 +76,27 @@ class DeckActivity : HomeActivity() {
         if (bundled != null) prefs.edit().putBoolean("autoDriver", true).apply()
     }
 
+    // Only send small, re-encoded images from the app's own game library to the home screen.
+    private fun thumbnail(game: File): String? = runCatching {
+        val icon = game.resolve("sce_sys/icon0.png")
+        require(icon.canonicalFile == icon.absoluteFile && icon.length() in 1L..4194304L)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(icon.path, bounds)
+        require(bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096)
+        val sample = BitmapFactory.Options().apply {
+            inSampleSize = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / inSampleSize > 384) inSampleSize *= 2
+        }
+        val bitmap = BitmapFactory.decodeFile(icon.path, sample) ?: return@runCatching null
+        try {
+            val bytes = ByteArrayOutputStream()
+            require(bitmap.compress(Bitmap.CompressFormat.JPEG, 84, bytes))
+            "data:image/jpeg;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+        } finally {
+            bitmap.recycle()
+        }
+    }.getOrNull()
+
     override fun refreshLibrary() {
         background.launch {
             runCatching {
@@ -78,6 +104,7 @@ class DeckActivity : HomeActivity() {
                 updatePreset(initial, true)
             }.onFailure { deliver("error", "Couldn’t set defaults. Try Apply settings.") }
             val out = JSONArray()
+            var remaining = 2_000_000
             filesDir.resolve("games").listFiles()?.sortedBy { it.name }?.forEach { dir ->
                 val id = dir.name
                 if (!id.matches(Regex("[A-Z]{4}[0-9]{5}"))) return@forEach
@@ -87,7 +114,14 @@ class DeckActivity : HomeActivity() {
                     require(source.length() in 1L..1048576L)
                     TitleInfo.parse(source.readBytes()).title.take(64)
                 }.getOrDefault(id)
-                out.put(JSONObject().put("title", title).put("id", id))
+                val game = JSONObject().put("title", title).put("id", id)
+                if (remaining > 0) thumbnail(dir)?.let {
+                    if (it.length <= remaining) {
+                        game.put("thumb", it)
+                        remaining -= it.length
+                    }
+                }
+                out.put(game)
             }
             deliver("synced", out.toString())
         }

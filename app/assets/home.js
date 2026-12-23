@@ -66,7 +66,9 @@ function titles(){
  {label:"Getting started",act:"guide",sub:"Learn how to play and what each setting does.",ic:"help",color:"coral",caption:"Help"}];
 }
 const color=id=>["indigo","teal","coral","purple","ink","blue"][Number(id.slice(-3))%6];
-const artFor=g=>g.art&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(g.art)?`<img draggable="false" alt="" src="${g.art}">`:g.id==="CUSA15000"?'<div class="mb"><em>MAXI</em><em>BOOST</em><i>ON</i></div>':`<strong>${esc(g.title.split(/\s+/).slice(0,2).map(t=>t[0]).join("").toUpperCase())}</strong>`;
+const thumbnails=new Map();
+const artFor=g=>renderArt(g,g.art||thumbnails.get(g.id));
+const renderArt=(g,picture)=>picture&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(picture)?`<img draggable="false" alt="" src="${picture}">`:g.id==="CUSA15000"?'<div class="mb"><em>MAXI</em><em>BOOST</em><i>ON</i></div>':`<strong>${esc(g.title.split(/\s+/).slice(0,2).map(t=>t[0]).join("").toUpperCase())}</strong>`;
 const footerButton=(act,label,ic)=>`<button data-action="${act}">${icon(ic)}${label}</button>`;
 function footer(){
  let home=page==="home",game=home&&titles()[index]?.game;
@@ -88,7 +90,7 @@ function choose(n,instant=false){
    const yes=i===index;
    x.classList.toggle("chosen",yes);x.tabIndex=yes?0:-1;
    x.setAttribute("aria-pressed",String(yes));
-   x.querySelector(".caption").innerHTML=yes?(icon("start")+(list[i].act==="library"||list[i].game?"Start":"Open")):(list[i].game?"":list[i].caption);
+   x.querySelector(".caption").innerHTML=yes?(icon("start")+(list[i].game?"Start":"Open")):(list[i].game?"":list[i].caption);
  });
  const rail=$("#rail"),current=$(".chosen");
  const tile=Math.min(innerHeight*.285,innerWidth*.15),gap=parseFloat(getComputedStyle(rail).getPropertyValue("gap"))||0;
@@ -131,8 +133,8 @@ function drawRight(){
 
 const help={
  heat:[["Adreno Turbo Mode","Keeps the graphics chip running hard. Can add heat.","Off"],["CPU preset","Try the default or balanced option before Performance.","Default"],["Big-Core Affinity","Forces work onto faster cores. Let Android choose first.","Off"],["Frame Generation","Extra frames can add lag and heat.","Off"]],
- flicker:[["FP16 Fragment Math","Experimental. May cause shimmering or odd colors.","Off"],["Mali optimizations","Your Snapdragon uses Adreno graphics.","Off"],["Turnip Gen8 V41","Keep your current driver if games already work.","Keep"],["Display Mode","Keeps the picture in proportion. Black bars are normal.","Fit"],["Orientation","Keeps the phone sideways during play.","Landscape"]],
- stuck:[["CPU preset","Back off Performance if a game freezes.","Default"],["Copy GPU Buffers","Some games need this. Keep the emulator’s chosen value.","Inherit"],["Direct Memory Access","Use the game’s default unless a tested fix says otherwise.","Inherit"],["Native Bionic","Keep it with your working Android driver. Don’t mix driver types.","Keep"],["Game compatibility","Check the exact title and update. Some games cannot run yet.","Check"]],
+ flicker:[["FP16 Fragment Math","Experimental. May cause shimmering or odd colors.","Off"],["Mali optimizations","Your Snapdragon uses Adreno graphics.","Off"],["Graphics driver","On Snapdragon 8s Gen 4, start with the bundled Gen8 driver. Import a compatible version if needed.","Gen8"],["Display Mode","Keeps the picture in proportion. Black bars are normal.","Fit"],["Orientation","Keeps the phone sideways during play.","Landscape"]],
+ stuck:[["CPU preset","Back off Performance if a game freezes.","Default"],["Copy GPU Buffers","Some games need this. Keep the emulator’s chosen value.","Inherit"],["Direct Memory Access","Use the game’s default unless a tested fix says otherwise.","Inherit"],["Driver packages","Use a driver made for this emulator’s Linux runtime. Android-only driver ZIPs may not work.","Check"],["Game compatibility","Check the exact title and update. Some games cannot run yet.","Check"]],
  normal:[["Audio Backend","This plays game sound. Change it only for sound issues.","SDL"],["Dump Shaders","Writes files for debugging. This is separate from the shader cache.","Off"],["Present Mode","Controls when pictures appear. Mailbox is a good first choice.","Mailbox"],["Full Screen","Use the whole display area.","On"]]
 };
 function linkDialog(g=null){
@@ -260,9 +262,13 @@ window.receive=(type,data)=>{
    if($("#overlay").hidden)show(page);
    break;
  case "synced":{
-   let list=JSON.parse(data),fresh=list.filter(g=>!state.hiddenIds.includes(g.id)&&!state.games.some(x=>x.id===g.id));
+   const list=JSON.parse(data);
+   thumbnails.clear();
+   for(const game of list)if(game.thumb)thumbnails.set(game.id,game.thumb);
+   const fresh=list.filter(g=>!state.hiddenIds.includes(g.id)&&!state.games.some(x=>x.id===g.id)).map(({id,title})=>({id,title}));
    const keep=state.games.filter(g=>list.some(x=>x.id===g.id));
-   if(fresh.length||keep.length!==state.games.length){state.games=[...fresh,...keep];persist();index=0;if($("#overlay").hidden)show(page);}
+   if(fresh.length||keep.length!==state.games.length){state.games=[...fresh,...keep];persist();index=0;}
+   if($("#overlay").hidden&&page!=="settings")show(page);
    break;
  }
 

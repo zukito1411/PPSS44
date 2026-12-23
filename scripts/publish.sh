@@ -19,6 +19,12 @@ inventory() {
     jq --arg tag "$vault" '[.[] | select(.tag_name == $tag)]' "$work/list" > "$work/vault"
 }
 inventory
+if jq -e --arg latest "android-v0.2.$GITHUB_RUN_NUMBER" \
+    'any(.[]; (.tag_name | startswith("android-v0.2.")) and
+     ((.tag_name | split(".") | last | tonumber) >= ($latest | split(".") | last | tonumber)))' "$work/list" >/dev/null; then
+    echo "This version or a newer version has already been released." >&2
+    exit 1
+fi
 if jq -e 'length == 0' "$work/vault" >/dev/null; then
     if jq -e 'any(.[]; (.tag_name | startswith("android-v")) or (.body // "" | contains("Signer SHA-256"))) ' "$work/list" >/dev/null; then
         echo "Signing backup missing. Refusing to rotate the key." >&2
@@ -54,7 +60,7 @@ tag=android-v$version
 apk="PPSS44-$version-arm64.apk"
 mkdir dist
 "$tools/apksigner" sign --ks "$work/sign.p12" --ks-type PKCS12 --ks-key-alias ppss44 \
-    --ks-pass "file:$work/pass" --key-pass "file:$work/pass" --v4-signing-enabled false \
+    --ks-pass "file:$work/pass" --v4-signing-enabled false \
     --out "dist/$apk" "$work/aligned.apk"
 "$tools/apksigner" verify --verbose --print-certs "dist/$apk" > "$work/result"
 grep -F "Signer #1 certificate SHA-256 digest: $cert" "$work/result"
