@@ -70,6 +70,10 @@ python3 scripts/verify.py "dist/$apk"
 cat > "$work/notes" <<NOTES
 Standalone experimental build for ARM64 phones running Android 12 or later. Install the APK and open Add a game for first-time setup. Use games you own. Game files and personal saves are separate.
 
+Choose **Add a game → Play from folder** to use an extracted local game without copying it. Select the folder holding eboot.bin. Android may request All files access, which grants broad read and write access to shared storage. Use **Import a copy** if you prefer to keep that off.
+
+Advanced settings now use the full landscape screen with a scrollable side menu, plain-language descriptions and tap-to-select choices. Settings backups and saved game progress have separate controls.
+
 Includes Bachata S4 v0.1.7, shadPS4, FEX and Box64. Performance and game compatibility vary. Keep your existing saves and app until you have tested this build.
 
 [PPSS44 source and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Bachata S4 source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47)

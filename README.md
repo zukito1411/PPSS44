@@ -9,13 +9,17 @@ A landscape Android emulator for ARM64 phones. The standalone APK combines a con
 ## Start playing
 
 1. Use an ARM64 device running Android 12 or newer. Install the `PPSS44-…-arm64.apk` release. Keep your original app and save backups while testing. PPSS44 uses separate storage.
-2. Tap **Add a game**. Let the bundled runtime finish installing, then tap the arrow. On a recognized Snapdragon 8s Gen 4, initial setup selects the included Turnip Gen8 driver. Other devices can choose a driver during setup.
-3. Tap **Import game** and choose your own supported game folder or package. Allow enough storage for a local copy. Let the import finish, then press Back to return to Home.
-4. Select the game tile and tap **Start**. With a controller use the D-pad, A to select, B to go back, and the shoulder buttons to switch tabs.
+2. Tap **Add a game → Play from folder**. Use the Android file picker to choose the extracted game folder containing `eboot.bin` and `sce_sys/param.sfo`, such as `PS4/CUSA15000`. Choose **Use this folder**. Keep the folder on your phone or SD card.
+3. If Android asks for **All files access**, granting it lets PPSS44 read and write shared storage beyond the chosen folder. The engine needs direct file paths. You can decline and choose **Import a copy or manage games → Add Game → Copy folder** instead. Package files still require **Import PKG**.
+4. Select the game tile and tap **Start**. On first use, let setup finish and tap the arrow. On a recognized Snapdragon 8s Gen 4 the initial setup selects the bundled Gen8 driver. Other devices can choose a driver.
+
+Direct play stores the link, checks the game ID at launch and uses the original files. Saves, reports, settings and the installed engine still use app storage. A linked game takes priority over an existing imported copy with the same ID. The app keeps both. **Options → Remove link** forgets the location and shows the imported copy again if it exists. If you move a game, use **Choose folder again**. Cloud folders and protected Android folders are unsupported.
 
 The emulator and the Gen8 driver ship in the APK. Games, firmware and personal saves are separate. This is an experimental build. Compatibility and speed depend on the game, the device and its driver.
 
 ## Settings
+
+**Settings → Emulator → Advanced settings** opens the full landscape view. Swipe up on the left to see all sections. Use the right pane for controls. Search by a symptom, setting name or original key. **Auto** uses the emulator default. **Use main setting** removes a game-specific choice. Turn to **Speed · CPU** only if you selected Box64. **Save settings** backs up preferences. **Save Data** on Home backs up game progress.
 
 Select **Settings → Play style**. The new default takes effect on the next game launch. Individual game settings have priority.
 
@@ -27,7 +31,7 @@ Select **Settings → Play style**. The new default takes effect on the next gam
 
 These are display targets. Games can use their own internal resolution. All three presets enable the pipeline cache and leave shader dumps off. The two memory options changed by Compatibility can also be adjusted in Advanced settings.
 
-The included Mesa driver is Gen8 v2 at `7fdde2f`. To use a different compatible driver, go to **Settings → Emulator → Advanced settings → Drivers**. Keep a copy of the driver ZIP that already works for you. PPSS44 cannot read the private settings of another installation.
+The included Mesa driver is Gen8 v2 at `7fdde2f`. To use a different compatible driver, go to **Settings → Emulator → Advanced settings → Graphics drivers**. Keep a copy of the driver ZIP that already works for you. PPSS44 cannot read the private settings of another installation.
 
 ## Save Data
 

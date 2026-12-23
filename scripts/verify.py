@@ -26,11 +26,16 @@ with ZipFile(sys.argv[1]) as apk:
         arm64(apk.read('lib/arm64-v8a/lib' + lib + '.so'), lib)
     dex = [apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes\d*\.dex', n)]
     for cls in ('com/bachatas4/android/DeckActivity', 'com/bachatas4/android/MainActivity',
+                'com/bachatas4/android/LinkedGames', 'space/co/ppss44/GameFolder',
                 'com/bachatas4/android/service/EmulationService', 'space/co/ppss44/SaveVault'):
         check(any(('L' + cls + ';').encode() in d for d in dex), cls)
     xml = apk.read('AndroidManifest.xml')
-    for value in ('space.co.ppss44.integrated', 'com.bachatas4.android.DeckActivity'):
+    for value in ('space.co.ppss44.integrated', 'com.bachatas4.android.DeckActivity',
+                  'android.permission.MANAGE_EXTERNAL_STORAGE'):
         check(value.encode('utf-16le') in xml or value.encode() in xml, value)
+    for engine, count in [('shadps4', 86), ('box64', 118)]:
+        records = json.loads(apk.read('runtime-settings/' + engine + '.json'))
+        check(len(records) == count and all(r['title'] and len(r['help']) >= 20 for r in records), engine + ' help')
     data = json.loads(apk.read('assets/runtime/manifest.json'))
     check(data.get('schemaVersion') == 2, 'runtime schema')
     entries = data['files']

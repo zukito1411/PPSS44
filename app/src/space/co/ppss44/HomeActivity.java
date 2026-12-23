@@ -165,10 +165,10 @@ public abstract class HomeActivity extends Activity {
         if("website".equals(command)){
             startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/zukito1411/PPSS44")));return;
         }
-        if("library".equals(command)||"play".equals(command)||"advanced".equals(command)){
+        if("library".equals(command)||"play".equals(command)||"advanced".equals(command)||"link".equals(command)||"unlink".equals(command)){
             JSONObject data=new JSONObject(value);
             String id=data.optString("id","");
-            if(command.equals("play") && !id.matches("[A-Z]{4}[0-9]{5}"))return;
+            if((command.equals("play") || command.equals("unlink") || !id.isEmpty()) && !id.matches("[A-Z]{4}[0-9]{5}"))return;
             internal(command,id);return;
         }
         if("apply".equals(command)){internal(command,value);return;}
@@ -212,6 +212,7 @@ public abstract class HomeActivity extends Activity {
     }
     @Override protected void onActivityResult(final int req,int result,Intent data){
         super.onActivityResult(req,result,data);
+        if(req!=FOLDER && req!=COVER && req!=IN_ZIP && req!=OUT_ZIP)return;
         final String game=pendingGame,zip=pendingZip;
         pendingGame=null;pendingZip=null;
         if(result!=RESULT_OK || data==null || data.getData()==null)return;

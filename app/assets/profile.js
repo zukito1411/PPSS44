@@ -2,7 +2,7 @@
 const profiles = {
   balanced: {label:"Balanced", desc:"Start here. A 720p target with responsive controls.", w:1280,h:720, timing:"Mailbox"},
   cool: {label:"Cooler", desc:"Try a lighter 540p target when your phone heats up.", w:960,h:540, timing:"Fifo"},
-  safe: {label:"Compatibility", desc:"Try 720p with steady frame timing and direct memory access off.", w:1280,h:720,timing:"Fifo"}
+  safe: {label:"Compatibility", desc:"Try this if the picture breaks up or a game freezes. It may run slower.", w:1280,h:720,timing:"Fifo"}
 };
 function makeProfile(mode, base) {
   const p=profiles[mode];

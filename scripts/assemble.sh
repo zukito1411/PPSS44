@@ -29,6 +29,6 @@ fi
 # Let AGP locate the major/minor SDK package using the Android repository metadata.
 cd "$android"
 num=${GITHUB_RUN_NUMBER:-1}
-bash gradlew :app:assembleFdroidRelease --no-daemon --stacktrace \
+bash gradlew :core:runtime:testDebugUnitTest --tests '*RuntimeProcessLauncherTest*' :app:assembleFdroidRelease --no-daemon --stacktrace \
     "-PVERSION_NAME=0.2.$num" "-PVERSION_CODE=$((20000+num))"
 cp app/build/outputs/apk/fdroid/release/*.apk "$root/build/PPSS44-unsigned.apk"

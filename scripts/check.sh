@@ -14,7 +14,8 @@ if [[ -z ${JSON_LIB:-} ]]; then
     JSON_LIB="$tmp/json.jar"
     curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar -o "$JSON_LIB"
 fi
-java com.sun.tools.javac.Main -cp "$JSON_LIB" -d "$tmp" app/src/space/co/ppss44/{BachataIndex,TitleInfo,SaveVault}.java tests/*.java
+java com.sun.tools.javac.Main -cp "$JSON_LIB" -d "$tmp" app/src/space/co/ppss44/{BachataIndex,TitleInfo,GameFolder,SaveVault}.java tests/*.java
 java -cp "$tmp:$JSON_LIB" SfoTest
+java -cp "$tmp:$JSON_LIB" GameFolderTest "$tmp/storage"
 python3 tests/fixtures.py "$tmp"
 java -cp "$tmp:$JSON_LIB" VaultTest "$tmp"/{first,second,other}.zip

@@ -1,6 +1,6 @@
 """Apply PPSS44 to an unmodified checkout at the pinned revision. No network or signing."""
 from pathlib import Path
-import sys, shutil, hashlib
+import sys, shutil, hashlib, json
 
 root = Path(__file__).resolve().parent.parent
 android = Path(sys.argv[1]).resolve() / 'android/BachataS4/app'
@@ -36,13 +36,16 @@ edit(app/'BachataNavHost.kt','    val scope = rememberCoroutineScope()', '''    
     val source = hostActivity?.intent
     val launchGame = source?.getStringExtra("ppss44_game")
     val openSettings = source?.getBooleanExtra("ppss44_settings", false) == true
-    val deckLaunch = startDestination == BachataRoutes.Library && launchGame != null
+    val settingsGame = source?.getStringExtra("ppss44_settings_for")?.takeIf { it.matches(Regex("[A-Z]{4}[0-9]{5}")) }
+    val settingsRoute = if (settingsGame == null) BachataRoutes.Settings else BachataRoutes.gameSettings(settingsGame)
+    val deckLaunch = launchGame?.matches(Regex("[A-Z]{4}[0-9]{5}")) == true
+    val linkedLaunch = deckLaunch && source?.getBooleanExtra("ppss44_linked", false) == true
     androidx.compose.runtime.LaunchedEffect(navController) {
         if (navController.currentDestination?.route == BachataRoutes.Library) {
-            if (deckLaunch && launchGame != null && launchGame.matches(Regex("[A-Z]{4}[0-9]{5}"))) {
+            if (deckLaunch) {
                 navController.navigate("session/$launchGame")
             } else if (openSettings) {
-                navController.navigate(BachataRoutes.Settings)
+                navController.navigate(settingsRoute)
             }
         }
     }''')
@@ -78,6 +81,27 @@ for path in ['drivers/turnip-gen8-EMULATOR.zip','licenses/mesa-turnip-gen8-NOTIC
 def component(name):
     (target,)=android.parent.glob('**/src/main/kotlin/**/'+name+'.kt')
     return target
+import direct, landscape
+landscape.apply(component, edit)
+
+# Keep every engine key, choice, range and default. Replace only the two display strings.
+guide = {}
+for line in (root/'integration/help.txt').read_text().splitlines():
+    key, title, help_text = line.split('|')
+    if key in guide or not title.strip() or len(help_text.strip()) < 20:
+        raise ValueError(f'Invalid explanation for {key}')
+    guide[key] = (title, help_text)
+count = len(guide)
+for engine in ('shadps4', 'box64'):
+    catalog = android.parent/'core/runtime/src/main/resources/runtime-settings'/(engine+'.json')
+    records = json.loads(catalog.read_text())
+    for spec in records:
+        spec['title'], spec['help'] = guide.pop(spec['id'])
+    changes[catalog] = json.dumps(records, ensure_ascii=False, indent=2) + '\n'
+if guide:
+    raise ValueError(f'Unused help entries {guide.keys()}')
+print(f'Checked plain-language help for all {count} settings.')
+direct.apply(android, component, edit)
 setup=component('SetupScreen')
 edit(setup, 'import androidx.compose.foundation.layout.Column', '''import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -103,5 +127,6 @@ for p in (root/'app/assets').iterdir():
 shutil.copyfile(root/'PPSS44-Balanced.json',src/'assets/ppss44-default.json')
 shutil.copyfile(root/'app/assets/logo.png',src/'res/drawable-nodpi/ppss44_mark.png')
 shutil.copyfile(root/'integration/DeckActivity.kt',app/'DeckActivity.kt')
+shutil.copyfile(root/'integration/LinkedGames.kt',app/'LinkedGames.kt')
 for p,s in changes.items():p.write_text(s)
 print('Applied the PPSS44 integrated home, profile and launch changes.')

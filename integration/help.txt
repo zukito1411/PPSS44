@@ -1,0 +1,204 @@
+audio.audio_backend|How sound plays|Start with SDL. If sound crackles or disappears, try OpenAL and restart the game.
+audio.openal_main_output_device|Speakers or headphones · OpenAL|Choose where you hear game sounds when using OpenAL. Auto follows your phone’s sound output.
+audio.openal_mic_device|Microphone · OpenAL|Chooses a microphone for games that support voice input. Leave on Auto if you don’t use one.
+audio.openal_padSpk_output_device|Gamepad sounds · OpenAL|Chooses where sounds meant for the controller speaker play. Some controllers have no speaker.
+audio.sdl_main_output_device|Speakers or headphones · SDL|Chooses where game sounds play with SDL. Keep Auto when switching between headphones and speakers.
+audio.sdl_mic_device|Microphone · SDL|Chooses a microphone for supported voice features. Leave on Auto for normal play.
+audio.sdl_padSpk_output_device|Gamepad sounds · SDL|Chooses where controller speaker effects play. Only affects games that send sound to the pad.
+debug.config_version|Settings file version|Tells the emulator how to read its settings. Changing this number can make settings load incorrectly.
+debug.debug_dump|Record extra details for testing|Writes files to help investigate faults. Leave off to save space and avoid extra work during play.
+debug.shader_collect|Collect graphics instructions|Keeps graphics instructions for inspection. Use only to investigate a drawing problem.
+general.addon_install_dir|Extra content folder|Where the emulator looks for add-ons. Changing the path can make installed content disappear from the game.
+general.big_picture_scale|Menu size inside the emulator|Changes the size of supported in-game menus. The PPSS44 Home screen and Settings use their own layout.
+general.connected_to_network|Tell the game you’re online|Changes the connection status the game sees. Online play still needs a working, supported service.
+general.console_language|Game language|Games with multiple languages may follow this choice. Use 1 for US English or 0 for Japanese.
+general.dev_kit_mode|Developer console mode|Makes the game see a console used for testing. Keep Auto for ordinary games.
+general.discord_rpc_enabled|Share playing status on Discord|Lets a supported Discord connection show what you’re playing. Leave off if you prefer privacy.
+general.enable_upnp|Automatic router setup|Lets supported network features ask your router to open connections. Leave off for offline games.
+general.extra_dmem_in_mbytes|Extra memory for the game|Adds memory in MB to the console the game sees. Larger values use more of your phone’s memory and can cause crashes.
+general.font_dir|Game text folder|Where the emulator looks for fonts. Keep Auto unless you have replacement fonts for missing letters.
+general.home_dir|Emulator data folder|Changes where the emulator looks for its files. Keep Auto so it can find your existing data.
+general.install_dirs|Installed game folders|Extra places for the engine to look for games. To play a folder directly, use Add a game on Home.
+general.neo_mode|PS4 Pro mode|Lets supported games use their enhanced graphics mode. Try turning it off if play slows down.
+general.shad_net_enabled|Community network features|Enables supported shadNet connections. Leave off for offline play. This does not sign you into PlayStation Network.
+general.shadnet_server|Community server|Where shadNet connects. Only enter an address for a service you trust and use.
+general.show_fps_counter|Show frames per second (FPS)|Shows how many pictures the game draws each second. Use it to compare the same fight after a change.
+general.show_splash|Show the startup picture|Displays a picture while a game starts. Hiding it won’t speed up the game itself.
+general.signaling_addr|Multiplayer connection address|Helps supported games find another player. Only change it if your multiplayer setup gives you an address.
+general.signaling_port|Multiplayer connection number|Use the port number supplied by your multiplayer service. Leave Auto for solo play.
+general.sys_modules_dir|Console support files|Where the emulator looks for extra system files. A wrong folder can keep a game from starting.
+general.trophy_notification_duration|Trophy message length|How many seconds a trophy message stays on screen. Lower it if messages get in the way.
+general.trophy_notification_side|Trophy message position|Pick the left or right side to keep messages away from your health bar.
+general.trophy_popup_disabled|Hide trophy messages|Turn on to hide the pop-up when you earn a trophy. This only changes what you see.
+general.volume_slider|Game volume|Adjusts the sound inside the game. Start at 100 and lower it if the game is too loud.
+gpu.copy_gpu_buffers|Keep extra copies of graphics data|Try On if objects disappear or flicker. The extra copying can slow play or use more memory.
+gpu.direct_memory_access_enabled|Let graphics read memory directly|Can reduce copying. Try Off if you see broken objects, flashing graphics or freezes.
+gpu.dump_shaders|Save graphics files for testing|Writes graphics instructions to storage for developers. Leave Off for normal play. The graphics cache works separately.
+gpu.fsr_enabled|Enlarge a lower-resolution picture (FSR)|Tries to make a small picture look sharper on a big screen. Try it if Cooler looks blurry.
+gpu.full_screen|Use the full screen|Lets the game use the whole display area. Some games still have black bars to keep the right shape.
+gpu.full_screen_mode|How the game window fits|Fullscreen fills the display. Windowed uses a separate window. Borderless hides its edges. Android may ignore this.
+gpu.hdr_allowed|Allow brighter highlights (HDR)|Enables a wider range of brightness on supported screens. Turn off if colors look washed out.
+gpu.internal_screen_height|Picture height in pixels|Fewer pixels can reduce heat but soften the image. Pair 720 with width 1280, or 540 with 960. Some games choose their own size.
+gpu.internal_screen_width|Picture width in pixels|Try 1280 with height 720 to start. For less work, try 960 with height 540. Some games ignore this request.
+gpu.null_gpu|Stop drawing the game|For testing sound or startup without graphics. Leave off or you may get a blank screen.
+gpu.patch_shaders|Use custom graphics fixes|Allows special files to change how effects are drawn. Only use a fix made for your game and version.
+gpu.present_mode|When new pictures appear|Mailbox shows the latest frame. Fifo shows frames in order. Immediate can split the picture. FifoRelaxed allows late frames through.
+gpu.rcas_attenuation|Reduce sharpening|Higher values soften the sharpening effect. Try increasing this if edges look grainy or have bright outlines.
+gpu.rcas_enabled|Sharpen small details (RCAS)|Makes edges look clearer. Turn off if thin lines sparkle or text looks rough.
+gpu.readback_linear_images_enabled|Copy flat images back to the game|Try this if pictures inside the game are blank or outdated. Extra copies can cause pauses.
+gpu.readbacks_mode|Send graphics results back to the game|0 skips this work. Try 1 for fewer missing effects or 2 for more accurate results at a possible speed cost.
+gpu.vblank_frequency|Game timing in cycles per second|Usually 60. Raising this can make the game itself run too fast or break timing. Keep Auto for normal play.
+gpu.window_height|Window height|Sets the height of the game window in pixels where supported. For smoother play, change Picture height instead.
+gpu.window_width|Window width|Sets the width of the game window in pixels. Android may choose the size automatically.
+input.background_controller_input|Keep reading buttons in the background|Lets the game receive gamepad presses while another window is active. Leave off to avoid accidental inputs.
+input.camera_id|Camera number|Selects a camera for supported games. Use Auto if your game doesn’t need a camera.
+input.cursor_hide_timeout|Mouse pointer delay|How long the pointer stays visible after you stop moving the mouse. Only applies when hiding it while idle.
+input.cursor_state|Show the mouse pointer|0 keeps it visible. 1 hides it when idle. 2 always hides it. Touch buttons are separate.
+input.default_controller_id|Preferred gamepad|Chooses which connected controller to use first. Try Auto if your controller changes.
+input.ime_accessibility_enabled|Typing assistance|Enables accessibility support in the game’s text entry screen where available.
+input.ime_url_mail_short_panel|Typing shortcuts|Shows shortcuts for website and email addresses in supported game keyboards.
+input.is_circle_enter|Use Circle to confirm|Changes which button confirms choices in supported menus. Try this if Circle and Cross feel reversed.
+input.motion_controls_enabled|Use tilt controls|Lets supported games respond to movement. Turn off if movement gets in the way.
+input.special_pad_class|Accessory type|Identifies a special controller to the game. Only change it for a supported accessory.
+input.usb_device_backend|USB accessory mode|0 uses a real device. 1, 2 and 3 simulate a Skylanders, Infinity or Dimensions toy accessory respectively.
+input.use_mice_as_mice|Treat a mouse as a mouse|Sends mouse movement directly to supported games. Leave Auto when using a controller.
+input.use_special_pad|Use a special controller|Tells the game you have a different kind of controller. Leave off for standard gamepads.
+input.use_unified_input_config|Share button settings|Uses a common control setup across games. Turn off only if you need separate layouts.
+log.append|Keep older reports in the same file|Adds new messages to an existing report. Files can grow if you keep recording.
+log.enable|Record what happens during play|Creates a troubleshooting report. Useful if a game crashes. Extra recording may slow play.
+log.filter|Which messages to record|Limits the report to specific topics. Keep Auto unless you have been given a filter.
+log.max_skip_duration|Time between repeated messages|Limits how long identical messages stay hidden. Only useful when combining repeats.
+log.separate|Separate report files|Keeps reports apart so a problem is easier to find. More files may use more space.
+log.size_limit|Report size limit|Caps how large a report can grow. Keep Auto unless a report cuts off too soon.
+log.skip_duplicate|Combine repeated messages|Keeps identical messages from filling your reports. Useful for frequent warnings.
+log.sync|Write each message immediately|Can keep the last message before a crash, but writing so often may cause pauses.
+log.type|How reports are written|Async writes in the background. Sync writes as you play. Wincolor is for a desktop console.
+vulkan.gpu_id|Graphics chip number|Selects a graphics chip if more than one exists. Keep Auto on your phone. Change drivers in Graphics drivers.
+vulkan.pipeline_cache_archived|Store saved graphics work in an archive|Changes how reusable graphics files are stored. Keep Auto unless you’re fixing a storage problem.
+vulkan.pipeline_cache_enabled|Reuse graphics work|Saves work so the next visit to a scene may stutter less. Usually worth keeping On. Uses some storage.
+vulkan.renderdoc_enabled|Capture a frame for testing|Lets a developer inspect how a picture was drawn. Leave off for normal play.
+vulkan.vkcrash_diagnostic_enabled|Extra graphics crash reports|Collects more details when graphics fail. Use only while investigating a crash.
+vulkan.vkguest_markers|Label graphics work from the game|Helps developers trace a drawing problem back to game instructions. Leave off while playing.
+vulkan.vkhost_markers|Label graphics work on the phone|Adds labels to the phone’s graphics work for testing tools. Leave off for normal play.
+vulkan.vkvalidation_core_enabled|Check basic graphics rules|Checks common drawing mistakes. Extra checks slow games and need testing support.
+vulkan.vkvalidation_enabled|Run graphics checks|Enables extra testing for graphics errors. Leave off for smoother play.
+vulkan.vkvalidation_gpu_enabled|Check graphics work as it runs|Looks for errors on the graphics chip. This can be very slow and is meant for testing.
+vulkan.vkvalidation_sync_enabled|Check the order of graphics work|Looks for tasks that use an image too soon. Only turn on while investigating a fault.
+box64.args|Default launch instructions|Adds extra instructions only when none are supplied. PPSS44 already supplies the game to start.
+box64.inprocessgpu|Run graphics in the same program|Requests a different graphics setup in programs that support it. Usually has no effect here.
+box64.insert_args|Extra launch instructions|Adds instructions before the usual ones. The wrong value can prevent startup.
+box64.nosandbox|Ask to disable program isolation|Asks a supported program to turn off one of its protections. Leave this off.
+box64.aes|Show extra encryption features|Tells supported software it can use certain processor features. Leave Auto unless an app requires them.
+box64.arch|Processor rule for a settings file|Chooses which computers a saved rule applies to. Most phone users can leave it alone.
+box64.avx|Show advanced math features|0 hides these features, 1 offers AVX and 2 adds AVX2. Keep Auto if your game starts normally.
+box64.bash|Command program location|Points to a helper used by some desktop scripts. Leave empty for normal play.
+box64.cputype|Processor identity|Changes which kind of computer processor a program thinks it has. Rarely needed for games.
+box64.crashhandler|Substitute crash reporter|Replaces a program’s crash reporter with a placeholder. Only useful if the reporter itself causes trouble.
+box64.dynarec_bleeding_edge|Detect newer Mono software|Uses more careful settings for some desktop programs. Usually has no effect on PS4 titles.
+box64.dynarec_div0|Handle division by zero|Controls what happens when a program divides by zero. Keep Auto to avoid unexpected errors.
+box64.dynarec_interp_signal|Speed up emergency operations|Allows fast translation while handling program interruptions. Leave Auto if everything works.
+box64.dynarec_tbb|Detect shared workloads|Recognizes a helper that splits jobs across processor cores. Keep Auto unless you have a specific fix.
+box64.dynarec_x87double|Precision for older math|Changes how older calculations are rounded. Unusual values may affect movement or physics.
+box64.exit|Quit immediately|Stops before starting the program. Keep off to play a game.
+box64.fix_64bit_inodes|Older file number support|Helps older programs recognize files with large identifying numbers. Only try it for file access problems.
+box64.force_ld_preload|Force early helper selection|Changes how already loaded helper files are used. Leave Auto unless a program needs a particular file.
+box64.ignoreint3|Skip developer stop signals|Lets a program continue past certain testing instructions. Can hide a real fault.
+box64.jvm|Recognize Java programs|Applies careful settings to Java software. Leave Auto for PS4 games.
+box64.libcef|Recognize embedded browsers|Uses a memory workaround for programs with built-in web pages. Usually unnecessary for games.
+box64.malloc_hack|Memory request workaround|Changes how a program asks for memory. The wrong mode can cause crashes. Keep Auto.
+box64.maxcpu|Limit visible processor cores|Caps how many cores the program sees. Lowering it can reduce speed. It does not choose specific cores.
+box64.nopersona32bits|Avoid switching to an older program mode|Affects older 32-bit software. Leave Auto when playing a PS4 title.
+box64.norcfiles|Ignore saved Box64 rules|Skips extra Box64 settings files at startup. Useful to check if a saved rule caused a problem.
+box64.path|Program search folders|Tells Box64 where to find extra programs. PPSS44 already supplies its own engine.
+box64.pclmulqdq|Show a special math instruction|Enables a processor feature used by some programs to check data. Keep Auto.
+box64.profile|Box64 preset name|Selects a group of speed and stability settings. Use the simpler preset buttons above for everyday play.
+box64.python3|Python helper location|Points to a tool that runs Python scripts. Leave blank for normal play.
+box64.rcfile|Extra Box64 settings file|Reads more startup rules from a file. Only choose a trusted configuration you understand.
+box64.rdtsc_inv|Report a steady clock|Tells software its timer runs at a constant rate. Only change for a known timing problem.
+box64.reserve_high|Set aside high memory addresses|Keeps part of the program’s address space available. Changing it may prevent startup.
+box64.sdl2_jguid|Gamepad identification workaround|Changes how a controller is identified. Try only if a controller is consistently recognized as the wrong model.
+box64.shaext|Show extra data checking features|Reports processor support for certain data checks. Auto is usually enough.
+box64.sse_flushto0|Treat tiny numbers as zero|Can simplify calculations with very small numbers. May change results in games that rely on precision.
+box64.sse42|Show extra processor instructions|Tells software that SSE4.2 features are available. Keep Auto unless software reports a missing feature.
+box64.steam_vulkan|Desktop Steam graphics|Forces a graphics choice for the desktop Steam menu. Leave alone for PS4 titles.
+box64.sync_rounding|Match rounding rules|Keeps the phone and the translated program rounding numbers the same way. Useful for some calculation errors.
+box64.unity|Treat software as a Unity game|Forces special handling for desktop Unity games. Leave Auto when running the emulator.
+box64.unityplayer|Detect the Unity player|Uses more careful settings when the Unity player is found. Rarely relevant here.
+box64.x11glx|Report desktop graphics support|Pretends a desktop display feature is present. Usually unnecessary on a phone.
+box64.x11sync|Wait for desktop display tasks|Finishes each desktop display request before the next one. Can slow software down.
+box64.x11threads|Shared desktop display access|Helps older programs that draw from multiple tasks. Normally unnecessary on Android.
+box64.x87_no80bits|Reduce precision for old calculations|Changes how very precise numbers are handled. Leave Auto to avoid differences in results.
+box64.dlsym_error|Report missing helper functions|Records which requested functions could not be found. Use when diagnosing a startup failure.
+box64.dump|Record how files load|Prints detailed information while opening a program. Use only for a startup investigation.
+box64.dynarec_dump|Record translated instructions|Writes the processor work Box64 creates. Can generate a lot of data and slow the game.
+box64.dynarec_dump_range|Which instructions to record|Limits detailed recording to a specific area. Only fill in a range supplied for a test.
+box64.dynarec_gdbjit|Connect a developer inspection tool|Lets a supported tool inspect translated code. Requires a special build and is unnecessary during play.
+box64.dynarec_log|Translation report detail|Controls how much information is recorded about translation. More detail may slow the game.
+box64.dynarec_missing|Report unsupported instructions|Shows processor instructions that could not be translated. Useful for a developer investigating a crash.
+box64.dynarec_nohostext|Avoid special phone instructions|Disables some processor shortcuts. May help with a specific device fault but can cost speed.
+box64.dynarec_perfmap|Make a speed analysis file|Creates a file for a tool that measures where time goes. Leave off for normal play.
+box64.dynarec_test|Double-check every calculation|Compares two ways of running the same instructions. Extremely slow. Keep off while playing.
+box64.dynarec_test_nodump|Skip saving comparison details|Reduces the files written during a translation test. Has no purpose outside testing.
+box64.dynarec_test_nodup|Hide repeated test errors|Reports the same failing instruction only once. Only relevant during comparison tests.
+box64.dynarec_trace|Track translated instructions|Records the path through translated work. This can slow play greatly.
+box64.jitgdb|Open a developer tool after a crash|Tries to start a crash investigation tool. Most phones do not have this tool.
+box64.load_addr|Program starting location|Chooses where the program sits in memory. Leave blank to let Box64 find space.
+box64.log|Box64 report detail|Controls how much Box64 records. Raise only when diagnosing a problem and switch back afterwards.
+box64.nobanner|Hide the Box64 startup message|Removes a line from the startup report. No effect on the game picture.
+box64.nodynarec|Skip fast translation in one area|Runs a specific part more slowly to help locate a fault. Leave blank without an exact range.
+box64.nodynarec_delay|Delay before resuming fast translation|Ends a temporary restriction on fast translation. Only used with a restricted area.
+box64.nosigill|Stop handling unsupported instructions|Disables a way Box64 responds to unexpected instructions. Leave off to avoid crashes.
+box64.nosigsegv|Stop handling memory faults|Disables a way Box64 handles invalid memory access. Keep off for normal use.
+box64.rolling_log|Remember recent actions|Keeps a short history to show just before a crash. Useful if a longer report is too large.
+box64.showbt|Show what led to a crash|Lists the steps active when an error occurred. Useful when sending a bug report.
+box64.showsegv|Always show memory errors|Prints extra details when a program tries to use invalid memory. For troubleshooting only.
+box64.trace|Record every instruction|Creates an extremely detailed record in supported builds. Can make the game nearly stop.
+box64.trace_color|Color the detailed report|Makes a trace easier to read in a supported terminal. No effect on game colors.
+box64.trace_emm|Record older math results|Adds details of older processor calculations to a trace. Only useful during testing.
+box64.trace_file|Report file location|Sends detailed reports to a chosen file. These can grow very large. Leave blank for normal play.
+box64.trace_init|Start recording immediately|Includes early startup steps in a detailed report. Useful only for startup faults.
+box64.trace_start|Wait before recording|Skips a specified number of instructions before tracing. Use only with detailed recording.
+box64.trace_xmm|Record more math results|Adds details of groups of calculations to a trace. Only needed for a specific test.
+box64.env|Extra startup value|Passes an extra named setting to the program. Unknown entries can stop a game from launching.
+box64.env_1_5|More startup values|Adds more named settings before launch. Leave empty unless following a specific fix.
+box64.dynarec_purge|Forget unused translations|Frees memory by discarding work that hasn’t been used recently. Returning to old areas can cause a pause.
+box64.dynarec_purge_age|How long to keep unused work|A shorter wait frees memory sooner but can mean more repeat work. Only used when discarding old translations.
+box64.dynarec_wait|Wait for fast translation|Decides whether to wait for a piece of translated code to be ready. Can change how pauses feel.
+box64.dynarec_weakbarrier|Relax checks on shared memory|Can reduce waiting when strict memory rules are on. May bring back freezes or odd behavior.
+box64.addlibs|Load extra helper files|Adds files the program should load. Leave empty unless a trusted fix names the files.
+box64.allowmissinglibs|Continue with missing files|Attempts to start even if a helper is missing. The game can still crash when it needs that helper.
+box64.emulated_libs|Translate specific helpers|Runs chosen desktop helper files through Box64. Usually slower than using a phone equivalent.
+box64.ld_library_path|Where to find helper files|Lists extra places to search. A wrong folder can load an incompatible file.
+box64.ld_preload|Load helpers first|Loads specific software before the game starts. Leave blank and never use files from an unknown source.
+box64.libgl|Desktop graphics helper|Selects a file used by desktop OpenGL programs. Use Graphics drivers for the phone’s game driver.
+box64.nogtk|Skip desktop menu helpers|Disables some desktop interface support. Usually has no effect on the PPSS44 menus.
+box64.nopulse|Skip a desktop sound system|Stops PulseAudio from loading. Can silence programs that rely on it.
+box64.novulkan|Disable Vulkan graphics|Prevents the graphics system used by the emulator from loading. Leave off or the game may not start.
+box64.novulkanoverlay|Skip the extra graphics layer|Stops a desktop Vulkan overlay from loading. This is separate from PPSS44 touch buttons.
+box64.prefer_emulated|Prefer desktop helper files|Tries translated helpers before phone versions. May fix a mismatch but can be slower.
+box64.prefer_wrapped|Prefer phone helper files|Tries phone equivalents first when available. Keep Auto if the game already works.
+box64.wrap_egl|Prefer phone display helpers|Uses phone versions of some graphics helpers first. Change only when diagnosing a display problem.
+box64.dynacache|Save translated work for later|Reuses processor work on future launches. It can save startup time but needs storage.
+box64.dynacache_compress|Shrink stored translations|Uses less storage by packing saved work. Packing and opening it takes processing time.
+box64.dynacache_folder|Saved translation folder|Chooses where reusable work is stored. Keep Auto to use the app’s own folder.
+box64.dynacache_limit|Storage limit for translations|Limits space used by saved work in MiB. A low limit may cause more work to be repeated.
+box64.dynacache_min|Smallest translation to save|Sets a minimum size in KB. Higher values skip smaller files and may reduce reuse.
+box64.dynarec|Fast processor translation|Converts instructions into work your phone can run quickly. Turning it off usually makes play much slower.
+box64.dynarec_aligned_atomics|Assume neatly arranged memory|Takes shortcuts when several tasks update data. Leave Auto because a wrong assumption can crash a game.
+box64.dynarec_bigblock|Translate larger groups|Working on more instructions at once may improve speed but cause longer pauses while preparing them.
+box64.dynarec_callret|Speed up jumps between tasks|Uses shortcuts when calling and returning from small pieces of a program. Undo if a game crashes.
+box64.dynarec_df|Delay extra calculations|Waits to compute some results until they’re needed. Can save work but may uncover errors.
+box64.dynarec_dirty|Reuse code that may have changed|Reduces checks before reusing work. Stale instructions can cause crashes. Keep Auto.
+box64.dynarec_fastnan|Speed up unusual math|Takes shortcuts when a calculation has no normal answer. May change how a game behaves.
+box64.dynarec_fastround|Round numbers faster|Trades careful rounding for speed. Go back to Auto if movement or effects look strange.
+box64.dynarec_forward|How far to look ahead|Sets how far Box64 looks for more instructions to group together. Larger values can take longer to prepare.
+box64.dynarec_nativeflags|Use the phone’s comparison results|Reuses the phone processor’s answers to save work. Only change this to investigate a known issue.
+box64.dynarec_noarch|Keep less recovery information|Drops some details used when a program is interrupted. Keep Auto for stability.
+box64.dynarec_nohotpage|Skip checks for frequently changing code|Stops looking for code that changes often. May lead to repeated work or mistakes.
+box64.dynarec_pause|How busy tasks wait|Changes what the phone does while waiting for another task. Can affect speed and heat.
+box64.dynarec_safeflags|Check more calculation results|More careful checks can help certain games avoid errors but can reduce speed.
+box64.dynarec_sep|Use extra shortcuts between tasks|Offers more ways to resume translated work. Depends on call and return shortcuts. Leave Auto.
+box64.dynarec_strongmem|Keep memory updates in order|Stricter ordering may fix freezes when several tasks share data. It can slow the game.
+box64.dynarec_volatile_metadata|Read extra Windows memory rules|Applies only to certain 64-bit Windows games. Leave Auto for PS4 titles.
+box64.mmap32|Use memory that older software can reach|Keeps some data within reach of older 32-bit code. Usually unnecessary here.
+box64.rdtsc_1ghz|Use the phone’s timer|Uses a hardware clock when available. Keep Auto unless a game has a confirmed timing issue.
