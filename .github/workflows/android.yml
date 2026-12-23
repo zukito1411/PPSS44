@@ -1,0 +1,107 @@
+name: PPSS44 standalone Android
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'integration/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'PPSS44-Balanced.json'
+  workflow_dispatch:
+    inputs:
+      rebuild_core:
+        description: Compile the ARM64 runtime from source instead of using the pinned runtime
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ppss44-android
+  cancel-in-progress: false
+
+jobs:
+  native:
+    if: inputs.rebuild_core == true
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 170
+    steps:
+      - name: Install checkout prerequisites
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile shadPS4, FEX, Box64 and Vortek
+        run: bash scripts/build-runtime.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-runtime
+          path: staging/
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: native
+    if: always() && !cancelled() && (needs.native.result == 'success' || needs.native.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        if: inputs.rebuild_core == true
+        with:
+          name: native-runtime
+          path: staging
+      - name: Check presets and save handling
+        run: bash scripts/check.sh
+      - name: Assemble the standalone ARM64 APK
+        run: bash scripts/assemble.sh
+      - name: Check runtime and Android entry points
+        run: python3 scripts/verify.py build/PPSS44-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-internal
+          path: build/PPSS44-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: [native, build]
+    if: always() && !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'zukito1411/PPSS44'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-internal
+          path: build
+      - name: Verify runtime on a fresh runner
+        run: python3 scripts/verify.py build/PPSS44-unsigned.apk
+      - name: Sign and deliver PPSS44
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PPSS44-standalone
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
