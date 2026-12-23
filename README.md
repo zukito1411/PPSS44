@@ -13,7 +13,7 @@ A landscape Android emulator for ARM64 phones. The standalone APK combines a con
 3. If Android asks for **All files access**, granting it lets PPSS44 read and write shared storage beyond the chosen folder. The engine needs direct file paths. You can decline and choose **Import a copy or manage games → Add Game → Copy folder** instead. Package files still require **Import PKG**.
 4. Select the game tile and tap **Start**. On first use, let setup finish and tap the arrow. On a recognized Snapdragon 8s Gen 4 the initial setup selects the bundled Gen8 driver. Other devices can choose a driver.
 
-Direct play stores the link, checks the game ID at launch and uses the original files. Saves, reports, settings and the installed engine still use app storage. A linked game takes priority over an existing imported copy with the same ID. The app keeps both. **Options → Remove link** forgets the location and shows the imported copy again if it exists. If you move a game, use **Choose folder again**. Cloud folders and protected Android folders are unsupported.
+Direct play checks the game ID and walks every subfolder when you link a game and when you launch it. It opens each file, checks its size and reads the first and last bytes of nonempty files. This detects unreadable files without copying the game. It cannot prove the game is complete or find damage in the middle of an archive. Saves, reports, settings and the installed engine still use app storage. A linked game takes priority over an existing imported copy with the same ID. The app keeps both. **Options → Remove link** forgets the location and shows the imported copy again if it exists. If you move a game, use **Choose folder again**. Cloud folders and protected Android folders are unsupported.
 
 The emulator and the Gen8 driver ship in the APK. Games, firmware and personal saves are separate. This is an experimental build. Compatibility and speed depend on the game, the device and its driver.
 
@@ -31,7 +31,7 @@ Select **Settings → Play style**. The new default takes effect on the next gam
 
 These are display targets. Games can use their own internal resolution. All three presets enable the pipeline cache and leave shader dumps off. The two memory options changed by Compatibility can also be adjusted in Advanced settings.
 
-The included Mesa driver is Gen8 v2 at `7fdde2f`. To use a different compatible driver, go to **Settings → Emulator → Advanced settings → Graphics drivers**. Keep a copy of the driver ZIP that already works for you. PPSS44 cannot read the private settings of another installation.
+The original bundled driver is Gen8 v2. Maxiboost ON (CUSA15000) automatically uses a second bundled driver, [Gen8 v5](https://github.com/JICA98/bachata-s4-drivers/releases/tag/gen8-v5), when using the older bundle or the default phone driver on an identified Snapdragon 8s Gen 4. Other imported drivers keep their selection. On the managed glibc path, an early exit 133 before any frames triggers one retry with the other processor engine. PPSS44 remembers that choice for this setup after 120 presented frames. This is a compatibility workaround. Game support still varies. To use a different compatible driver, go to **Settings → Emulator → Advanced settings → Graphics drivers**. Keep a copy of the driver ZIP that already works for you. PPSS44 cannot read the private settings of another installation.
 
 ## Save Data
 

@@ -40,14 +40,18 @@ internal object LinkedGames {
         return inspect(context, doc, id)
     }
 
-    fun link(context: Context, doc: String, expected: String?): String {
-        val id = inspect(context, doc, expected).info.id
-        if (!prefs(context).edit().putString(id, doc).commit()) throw IOException("Could not remember this folder.")
-        return id
+    fun link(context: Context, doc: String, expected: String?, progress: space.co.ppss44.GameScan.Progress): Pair<String, String> {
+        val folder = inspect(context, doc, expected)
+        val scan = space.co.ppss44.GameScan.check(folder, progress)
+        val id = inspect(context, doc, folder.info.id).info.id
+        if (!prefs(context).edit().putString(id, doc).putString("scan-$id", scan.summary()).commit()) throw IOException("Could not remember this folder.")
+        return id to scan.summary()
     }
+
+    fun scanSummary(context: Context, id: String) = prefs(context).getString("scan-$id", null)
 
     fun unlink(context: Context, id: String) {
         require(title.matches(id))
-        if (!prefs(context).edit().remove(id).commit()) throw IOException("Could not remove the link.")
+        if (!prefs(context).edit().remove(id).remove("scan-$id").commit()) throw IOException("Could not remove the link.")
     }
 }

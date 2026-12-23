@@ -1,4 +1,5 @@
 import space.co.ppss44.GameFolder;
+import space.co.ppss44.GameScan;
 import java.io.IOException;
 import java.nio.file.*;
 
@@ -23,6 +24,29 @@ public class GameFolderTest {
         Files.write(boot, new byte[]{1,2,3});
         Files.createDirectories(game.resolve("archives"));
         Files.write(game.resolve("archives/untouched"), new byte[]{42});
+        // Match the user's folder layout with synthetic files only.
+        for (int i=1;i<256;i++) Files.write(game.resolve("archives/part "+i), new byte[]{1,2,3});
+        for (String name : new String[]{"raw/scripts/missions", "sce_module", "sce_sys/extra"}) {
+            Path dir=Files.createDirectories(game.resolve(name));
+            int n=name.startsWith("raw")?16:name.startsWith("sce_module")?3:24;
+            for(int i=0;i<n;i++) Files.write(dir.resolve("part_"+i), new byte[]{1,2});
+        }
+        GameFolder linked=GameFolder.open(root.toFile(),DOC,"CUSA15000");
+        GameScan first=GameScan.check(linked,null);
+        if(first.files!=301 || first.folders!=7 || first.bytes!=3+128+1+255*3+43*2)
+            throw new AssertionError(first.summary());
+        Path extra=Files.createFile(game.resolve("raw/scripts/missions/new"));
+        if(GameScan.check(linked,null).files!=302) throw new AssertionError("Missed nested new file");
+        Files.delete(extra);
+        Path outside=Files.createSymbolicLink(game.resolve("archives/external"),root);
+        try {
+            GameScan.check(linked,null);
+            throw new AssertionError("Followed a link outside the game");
+        } catch(IOException expected) {
+            if(!expected.getMessage().contains("archives/external")) throw expected;
+        }
+        Files.delete(outside);
+        System.out.println("PASS: recursive launch scan of "+first.summary()+", new files and inaccessible paths");
         long count;
         try (var files = Files.walk(root)) { count = files.count(); }
         for (String volume : new String[]{"primary","1234-ABCD"}) {

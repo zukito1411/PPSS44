@@ -81,7 +81,7 @@ for path in ['drivers/turnip-gen8-EMULATOR.zip','licenses/mesa-turnip-gen8-NOTIC
 def component(name):
     (target,)=android.parent.glob('**/src/main/kotlin/**/'+name+'.kt')
     return target
-import direct, landscape
+import direct, landscape, boot
 landscape.apply(component, edit)
 
 # Keep every engine key, choice, range and default. Replace only the two display strings.
@@ -102,6 +102,7 @@ if guide:
     raise ValueError(f'Unused help entries {guide.keys()}')
 print(f'Checked plain-language help for all {count} settings.')
 direct.apply(android, component, edit)
+boot.apply(component, edit)
 setup=component('SetupScreen')
 edit(setup, 'import androidx.compose.foundation.layout.Column', '''import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -127,6 +128,7 @@ for p in (root/'app/assets').iterdir():
 shutil.copyfile(root/'PPSS44-Balanced.json',src/'assets/ppss44-default.json')
 shutil.copyfile(root/'app/assets/logo.png',src/'res/drawable-nodpi/ppss44_mark.png')
 shutil.copyfile(root/'integration/DeckActivity.kt',app/'DeckActivity.kt')
+shutil.copyfile(root/'integration/GameBoot.kt',app/'GameBoot.kt')
 shutil.copyfile(root/'integration/LinkedGames.kt',app/'LinkedGames.kt')
 for p,s in changes.items():p.write_text(s)
 print('Applied the PPSS44 integrated home, profile and launch changes.')

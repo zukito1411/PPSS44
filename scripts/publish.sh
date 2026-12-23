@@ -70,6 +70,10 @@ python3 scripts/verify.py "dist/$apk"
 cat > "$work/notes" <<NOTES
 Standalone experimental build for ARM64 phones running Android 12 or later. Install the APK and open Add a game for first-time setup. Use games you own. Game files and personal saves are separate.
 
+Linked games now get a full folder scan on launch. Existing links work without re-adding your game.
+
+For Maxiboost ON (CUSA15000), this build includes Turnip Gen8 v5 and one automatic alternate-engine attempt if the managed runtime exits with code 133 before showing a frame. A successful fallback is remembered after 120 presented frames. No manual profile changes are required.
+
 Choose **Add a game → Play from folder** to use an extracted local game without copying it. Select the folder holding eboot.bin. Android may request All files access, which grants broad read and write access to shared storage. Use **Import a copy** if you prefer to keep that off.
 
 Advanced settings now use the full landscape screen with a scrollable side menu, plain-language descriptions and tap-to-select choices. Settings backups and saved game progress have separate controls.

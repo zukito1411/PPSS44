@@ -22,11 +22,20 @@ with ZipFile(sys.argv[1]) as apk:
         check(apk.getinfo('assets/' + name).file_size > 0, name)
     check(hashlib.sha256(apk.read('assets/drivers/turnip-gen8-EMULATOR.zip')).hexdigest() ==
           '5144c05fc8f724cd282807e3c3a2acfb3524df743f8c8ef9591e93744f097297', 'Gen8 driver')
+    updated = apk.read('assets/drivers/gen8-v5.zip')
+    check(hashlib.sha256(updated).hexdigest() ==
+          '77f4435ceb1944c3bceacfbc9949f1c7b3d9b51cac3c6ef238bc8f8aa0bbf03e', 'Gen8 v5 checksum')
+    check(b'9c7e022' in apk.read('assets/licenses/mesa-gen8-v5-NOTICE.txt'), 'Gen8 v5 notice')
+    with ZipFile(io.BytesIO(updated)) as driver:
+        meta = json.loads(driver.read('meta.json'))
+        check(meta['schemaVersion'] == 1 and meta['abi'] == 'linux-aarch64-glibc', 'Gen8 metadata')
+        arm64(driver.read(meta['libraryName']), 'Gen8 v5')
     for lib in ('bachata_host_loader', 'bachata_host_box64', 'bachata_custom_vulkan'):
         arm64(apk.read('lib/arm64-v8a/lib' + lib + '.so'), lib)
     dex = [apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes\d*\.dex', n)]
     for cls in ('com/bachatas4/android/DeckActivity', 'com/bachatas4/android/MainActivity',
                 'com/bachatas4/android/LinkedGames', 'space/co/ppss44/GameFolder',
+                'space/co/ppss44/BootPlan', 'space/co/ppss44/GameScan',
                 'com/bachatas4/android/service/EmulationService', 'space/co/ppss44/SaveVault'):
         check(any(('L' + cls + ';').encode() in d for d in dex), cls)
     xml = apk.read('AndroidManifest.xml')
@@ -52,4 +61,6 @@ with ZipFile(sys.argv[1]) as apk:
             arm64(z.read(name), name)
             print(name, z.getinfo(name).file_size, 'bytes')
         check(z.getinfo('host/shadps4-arm64-fex').file_size > 1_000_000, 'missing engine')
+        alt = z.read('bin/shadps4')
+        check(alt[:5] == b'\x7fELF\x02' and alt[18:20] == b'\x3e\x00' and len(alt)>1_000_000, 'Box64 engine')
         print('Verified', len(entries), 'runtime files and Android integration.')

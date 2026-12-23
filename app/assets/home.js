@@ -228,13 +228,13 @@ function action(a){
  case "mode":state.mode=arg;persist();drawRight();footer();focusEl($(".right .selected"));action("apply");break;
  case "apply":send("apply",makeProfile(state.mode));break;
 
- case "sources":modal("Add a game",`<div class="list">${row("link","Play from folder","No extra game copy. Choose the folder with eboot.bin, such as PS4/CUSA15000. Keep it in place.","folder")}${row("library","Import a copy or manage games","Choose Add Game to copy a folder or install a PKG. This uses extra space.","pad")}${row("add","Restore a hidden shortcut","Show a game you unpinned from Home.","plus")}</div>`);break;
+ case "sources":modal("Add a game",`<div class="list">${row("link","Play from folder","Choose the folder with eboot.bin, such as PS4/CUSA15000. PPSS44 checks all folders and plays in place.","folder")}${row("library","Import a copy or manage games","Choose Add Game to copy a folder or install a PKG. This uses extra space.","pad")}${row("add","Restore a hidden shortcut","Show a game you unpinned from Home.","plus")}</div>`);break;
  case "link":case "unlink":closeModal();send(key,{id:arg});break;
  case "detach":if(g?.linked)modal("Remove folder link?",`<p>PPSS44 will forget this folder. Your game files and saves will stay where they are. ${g.local?"Your imported copy will appear on Home again.":""}</p><div class="actions">${b("close","Cancel","","primary")}${b("unlink-"+arg,"Remove link")}</div>`);break;
  case "advanced":case "library":case "play":closeModal();send(key,{id:g?.id||""});break;
  case "guide":guide();break;
  case "add":linkDialog();break;
- case "game":if(g)modal(g.title,`<p>${g.id}${g.linked?(g.missing?" · Folder unavailable. Reconnect storage or choose the folder again.":" · Playing directly from your folder."):""}${g.linked&&g.local?" An imported copy also exists.":""}</p><div class="actions">${b("play-"+arg,"Start","start","primary")}${b("saves-"+arg,"Save Data","save")}${b("advanced-"+arg,"Game settings","tune")}${b("edit-"+arg,"Edit shortcut","settings")}${g.linked?b("link-"+arg,"Choose folder again","folder")+b("detach-"+arg,"Remove link"):b("link-"+arg,"Play from folder","folder")}${arg==="CUSA15000"?b("mbtip","Game tips","help"):""}</div>`);break;
+ case "game":if(g)modal(g.title,`<p>${g.id}${g.linked?(g.missing?" · Folder unavailable. Reconnect storage or choose the folder again.":" · Playing directly from your folder."):""}${g.linked&&g.local?" An imported copy also exists.":""}</p>${g.linked&&g.scan?`<small>When linked · ${esc(g.scan)}</small>`:""}<div class="actions">${b("play-"+arg,"Start","start","primary")}${b("saves-"+arg,"Save Data","save")}${b("advanced-"+arg,"Game settings","tune")}${b("edit-"+arg,"Edit shortcut","settings")}${g.linked?b("link-"+arg,"Choose folder again","folder")+b("detach-"+arg,"Remove link"):b("link-"+arg,"Play from folder","folder")}${arg==="CUSA15000"?b("mbtip","Game tips","help"):""}</div>`);break;
  case "edit":if(g)linkDialog(g);break;
  case "remove":activeId=editing;modal("Unpin this game?",`<p>Your game files and saves will stay where they are.</p><div class="actions">${b("close","Keep shortcut","","primary")}${b("confirm","Unpin")}</div>`);break;
  case "confirm":state.hiddenIds.push(activeId);state.games=state.games.filter(g=>g.id!==activeId);persist();index=0;show(page);break;
@@ -265,6 +265,7 @@ window.receive=(type,data)=>{
    $("#status").title=data?"Emulator available":"Game controller";
    if($("#overlay").hidden)show(page);
    break;
+ case "scanning":toast(data);break;
  case "linked":
    linkedId=data;state.hiddenIds=state.hiddenIds.filter(id=>id!==data);persist();toast("Folder linked. Your game stays in place.");break;
  case "synced":{
@@ -276,8 +277,8 @@ window.receive=(type,data)=>{
    if(fresh.length||keep.length!==state.games.length)index=0;
    const sources=new Map(list.map(x=>[x.id,x]));
    state.games=[...fresh,...keep].map(game=>{
-     const {linked,missing,local}=sources.get(game.id);
-     return {...game,linked:!!linked,missing:!!missing,local:!!local};
+     const {linked,missing,local,scan}=sources.get(game.id);
+     return {...game,linked:!!linked,missing:!!missing,local:!!local,scan:typeof scan==="string"?scan:""};
    });
    persist();
    if(linkedId&&sources.has(linkedId)){

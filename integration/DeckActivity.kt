@@ -187,10 +187,17 @@ class DeckActivity : HomeActivity() {
     private fun checkFolder(document: String, expectedId: String?, mayAsk: Boolean) {
         if (busy()) return
         background.launch {
-            val result = runCatching { LinkedGames.link(this@DeckActivity, document, expectedId) }
+            val job = coroutineContext[Job]
+            val result = runCatching {
+                LinkedGames.link(this@DeckActivity, document, expectedId) { count, section ->
+                    if (job?.isActive != true) throw CancellationException()
+                    deliver("scanning", "Checking " + section.ifBlank { "game folder" } + " · $count files")
+                }
+            }
             withContext(Dispatchers.Main) {
-                result.onSuccess { id ->
+                result.onSuccess { (id, summary) ->
                     deliver("linked", id)
+                    deliver("notice", "Folder checked · $summary")
                     refreshLibrary()
                 }.onFailure { error ->
                     if (mayAsk && !Environment.isExternalStorageManager() &&
@@ -234,6 +241,7 @@ class DeckActivity : HomeActivity() {
                 }.getOrDefault(id)
                 val game = JSONObject().put("title", title).put("id", id)
                     .put("linked", isLink).put("missing", dir == null).put("local", id in local)
+                if (isLink) game.put("scan", LinkedGames.scanSummary(context, id).orEmpty())
                 if (dir != null && remaining > 0) thumbnail(dir)?.let {
                     if (it.length <= remaining) {
                         game.put("thumb", it)
