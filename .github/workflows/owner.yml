@@ -1,0 +1,44 @@
+name: PPSS44 · Bachata S4 0.2.8 owner build
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  owner:
+    name: Build and check the unsigned GitHub edition
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test controller and touch commands
+        run: bash scripts/check-dashboard.sh
+      - name: Build from the original and compare the presentation and native files
+        run: bash scripts/assemble-owner.sh
+      - name: Exercise packaged pages and render previews
+        run: |
+          python3 -m pip install 'playwright==1.56.0'
+          python3 -m playwright install --with-deps --only-shell chromium
+          apk=build/owner/PPSS44-0.2.8-owner-unsigned.apk
+          python3 tests/home_viewport.py "$apk"
+          python3 tests/dashboard.py "$apk" build/owner/previews
+          cp docs/OWNER.md build/owner/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PPSS44-0.2.8-owner-unsigned-${{ github.run_number }}
+          path: build/owner/
+          if-no-files-found: error
+          retention-days: 14

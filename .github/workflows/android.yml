@@ -1,4 +1,4 @@
-name: PPSS44 · Bachata S4 0.2.8 owner build
+name: PPSS44 standalone Android
 on:
   push:
     branches: [main, 'ppss44/**']
@@ -8,10 +8,37 @@ permissions:
   contents: read
 
 jobs:
-  owner:
-    name: Build and check the unsigned GitHub edition
+  core:
+    name: Compile PPSS44 ARM64 PS4 engine
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    container: debian:trixie
+    timeout-minutes: 170
+    steps:
+      - name: Install checkout and cache tools
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git zstd
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        id: compiled
+        with:
+          path: build/core
+          key: ppss44-trixie-arm64-v1-${{ hashFiles('native/**', 'scripts/build-core.sh', 'scripts/upstream.sh') }}
+      - name: Build shadPS4 and FEXCore from pinned sources
+        if: steps.compiled.outputs.cache-hit != 'true'
+        run: bash scripts/build-core.sh
+      - run: cd build/core && sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ppss44-ps4-core
+          path: build/core/
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,28 +46,53 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
-      - uses: actions/setup-node@v4
+          java-version: '17'
+      - name: Test both dashboards and standalone launch settings
+        run: bash scripts/check.sh
+      - uses: actions/download-artifact@v4
         with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Test controller and touch commands
-        run: bash scripts/check-dashboard.sh
-      - name: Build from the original and compare the presentation and native files
-        run: bash scripts/assemble-owner.sh
-      - name: Exercise packaged pages and render previews
-        run: |
-          python3 -m pip install 'playwright==1.56.0'
-          python3 -m playwright install --with-deps --only-shell chromium
-          apk=build/owner/PPSS44-0.2.8-owner-unsigned.apk
-          python3 tests/home_viewport.py "$apk"
-          python3 tests/dashboard.py "$apk" build/owner/previews
-          cp docs/OWNER.md build/owner/
+          name: ppss44-ps4-core
+          path: build/core
+      - name: Build the standalone PS4 app with the matched ARM64 runtime
+        run: bash scripts/assemble.sh
+      - name: Check runtime and Android entry points
+        run: python3 scripts/verify.py build/PPSS44-unsigned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: PPSS44-0.2.8-owner-unsigned-${{ github.run_number }}
-          path: build/owner/
+          name: unsigned-internal
+          path: build/PPSS44-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    # Serialize releases and reuse the existing PPSS44 identity.
+    concurrency:
+      group: ppss44-android
+      cancel-in-progress: false
+    needs: build
+    if: always() && !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'zukito1411/PPSS44'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-internal
+          path: build
+      - name: Verify runtime on a fresh runner
+        run: python3 scripts/verify.py build/PPSS44-unsigned.apk
+      - name: Sign and deliver PPSS44
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PPSS44-standalone
+          path: dist/
           if-no-files-found: error
           retention-days: 14

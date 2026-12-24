@@ -127,8 +127,10 @@ shutil.copyfile(root/'app/assets/logo.png',src/'res/drawable-nodpi/ppss44_mark.p
 shutil.copyfile(root/'integration/DeckActivity.kt',app/'DeckActivity.kt')
 shutil.copyfile(root/'integration/GameBoot.kt',app/'GameBoot.kt')
 shutil.copyfile(root/'integration/standalone.js',src/'assets/home.js')
+with (src/'assets/home.css').open("a") as css:
+    css.write("\n" + (root/"integration/power.css").read_text())
 index=src/'assets/index.html'
-index.write_text(index.read_text().replace('<script src="home.js">','<script src="profile.js"></script><script src="home.js">'))
+index.write_text(index.read_text().replace('<script src="guide.js"></script><script src="home.js">','<script src="profile.js"></script><script src="home.js">'))
 shutil.copyfile(root/'integration/LinkedGames.kt',app/'LinkedGames.kt')
 for p,s in changes.items():p.write_text(s)
 print('Applied the PPSS44 integrated home, profile and launch changes.')

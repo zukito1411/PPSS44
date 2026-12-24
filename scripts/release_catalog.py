@@ -17,9 +17,9 @@ def require(ok, name):
         raise ValueError("Invalid release data: " + name)
 
 
-def setting_catalog(apk):
+def setting_catalog(apk, handheld=False):
     raw = apk.read(CATALOG)
-    require(sha256(raw).hexdigest() == CATALOG_SHA, CATALOG)
+    require(sha256(raw).hexdigest() == ("b41f2ff2e904326d5c8f070aa00f4ba674fa6ce0b90776cb645a9d337d80eb68" if handheld else CATALOG_SHA), CATALOG)
     records = json.loads(raw)
     require(len(records) == len({rec["id"] for rec in records}) == 95, "setting count")
     return raw
@@ -52,8 +52,8 @@ def drivers(apk, count):
         yield entry(PurePosixPath(path).name, apk.read(path), apk.read(path+".sha256").decode().split()[0])
 
 
-def verify(apk):
-    setting_catalog(apk)
+def verify(apk, handheld=False):
+    setting_catalog(apk, handheld)
     expected = list(drivers(apk, 6))
     require(all(d["host"] == "GLIBC" for d in expected), "driver ABI")
     require(json.loads(apk.read(INDEX)) == expected, INDEX)

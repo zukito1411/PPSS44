@@ -50,9 +50,15 @@ import com.bachatas4.android.GameBoot
             check(guestBackend == RuntimeGuestBackend.FEX &&
                 driverConfiguration.box64Mode == com.bachatas4.android.runtime.process.Box64Mode.HOST_GLIBC)
             sessionLog.info("Runtime", "PPSS44 standalone ARM64/FEX protocol 1")''')
+    edit(service, "val environment = runtimeEnvironment", "val baseEnvironment = runtimeEnvironment")
+    edit(service, "            val shadPs4Executable = if", '''            val tuning = boot.power(launchProfile, baseEnvironment)
+            val environment = baseEnvironment + tuning
+            sessionLog.info("Power", "CPU=${tuning["PPSS44_CPU"]} GPU=${tuning["PPSS44_GPU_FAMILY"]} queue=${tuning["PPSS44_GPU_QUEUE"]}")
+            val shadPs4Executable = if''')
     edit(service, "driverConfiguration.environment + backendEnvironment", '''driverConfiguration.environment + backendEnvironment +
                 launchProfile.performance.environment(60f).filterKeys { it.startsWith("FEX_") }''')
     edit(component("RuntimeProcessLauncher"), '            "BACHATA_FEX_TRACE_SIGSYS",', '''            "BACHATA_FEX_TRACE_SIGSYS",
+            "PPSS44_CPU", "PPSS44_GPU_FAMILY", "PPSS44_GPU_QUEUE", "MESA_SHADER_CACHE_MAX_SIZE",
             "FEX_MAXINST", "FEX_MULTIBLOCK", "FEX_SMCCHECKS", "FEX_DYNAMICL1CACHE",
             "FEX_TSOENABLED", "FEX_HALFBARRIERTSOENABLED", "FEX_VECTORTSOENABLED",
             "FEX_STRICTINPROCESSSPLITLOCKS",''')

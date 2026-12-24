@@ -46,7 +46,22 @@ tap("askrestore");tap("restore");assert.equal(calls.at(-1)[0],"zipRestore");
 tap("close");
 tap("game-CUSA15000");tap("drivers-CUSA15000");
 assert.deepEqual(calls.at(-1),["drivers",'{"id":"CUSA15000"}']);
-tap("settings");tap("drivers");assert.deepEqual(calls.at(-1),["drivers",'{"id":""}']);
+tap("settings");
+assert.equal(q('[data-action="plan-optimized"]').getAttribute("aria-pressed"),"true");
+tap("plan-performance");
+assert.equal(calls.at(-1)[0],"power");
+assert.deepEqual(JSON.parse(calls.at(-1)[1]),{mode:"performance",family:"auto",cpu:true,gpu:true,ram:true});
+for(const part of ["cpu","gpu","ram"])tap("switch-"+part);
+tap("tab-graphics");tap("driverhelp");tap("close");
+for(const family of ["adreno","mali","off","auto"]){
+ tap("family-"+family);
+ assert.deepEqual(JSON.parse(calls.at(-1)[1]),{mode:"performance",family,cpu:false,gpu:false,ram:false});
+}
+tap("tab-power");tap("plan-balanced");tap("plan-optimized");
+receive("power",JSON.stringify({mode:"performance",family:"mali",hot:true,cpu:true,ram:true,gpu:true,model:"<example>"}));
+tap("tab-power");assert.match(q(".warm").textContent,/hot/);assert.ok(!q(".right example"));tap("tab-graphics");
+assert.equal(q('[data-action="family-mali"]').getAttribute("aria-pressed"),"true");
+tap("drivers");assert.deepEqual(calls.at(-1),["drivers",'{"id":""}']);
 tap("tab-presets");tap("mode-cool");assert.equal(calls.at(-1)[0],"apply");
 assert.equal(JSON.parse(calls.at(-1)[1]).values["gpu.internal_screen_height"],540);
 tap("mode-safe");assert.equal(JSON.parse(calls.at(-1)[1]).values["gpu.direct_memory_access_enabled"],false);

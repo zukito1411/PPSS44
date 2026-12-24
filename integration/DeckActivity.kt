@@ -26,6 +26,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import space.co.ppss44.HomeActivity
 import space.co.ppss44.TitleInfo
+import space.co.ppss44.PhoneTuning
 
 /** Standalone home screen. Settings go to the same store used by emulation sessions. */
 class DeckActivity : HomeActivity() {
@@ -189,6 +190,7 @@ class DeckActivity : HomeActivity() {
     }
 
     override fun refreshLibrary() {
+        deliver("power", PhoneTuning.describe(this))
         refreshJob?.cancel()
         refreshJob = background.launch {
             val context = this@DeckActivity
@@ -241,6 +243,12 @@ class DeckActivity : HomeActivity() {
     }
 
     override fun `internal`(action: String, value: String) {
+        if (action == "power") {
+            runCatching { PhoneTuning.save(this, value) }
+                .onFailure { deliver("error", "Couldn’t save these choices. Your last settings are still in use.") }
+            deliver("power", PhoneTuning.describe(this))
+            return
+        }
         if (action == "apply") {
             background.launch {
                 runCatching { updatePreset(value) }

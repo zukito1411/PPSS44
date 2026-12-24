@@ -176,7 +176,7 @@ public abstract class HomeActivity extends Activity {
             if((command.equals("play") || command.equals("unlink") || !id.isEmpty()) && !id.matches("[A-Z]{4}[0-9]{5}"))return;
             internal(command,id);return;
         }
-        if("apply".equals(command)){internal(command,value);return;}
+        if("apply".equals(command)||"power".equals(command)){internal(command,value);return;}
         if("folder".equals(command)){startActivityForResult(new Intent("android.intent.action.OPEN_DOCUMENT_TREE"),FOLDER);return;}
         if("cover".equals(command)){
             startActivityForResult(new Intent("android.intent.action.OPEN_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE)

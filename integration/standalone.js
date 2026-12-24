@@ -35,7 +35,7 @@ function send(cmd,data=""){
 let state={hiddenIds:[],games:[],mode:"balanced",still:matchMedia("(prefers-reduced-motion:reduce)").matches,clock24:false};
 try{Object.assign(state,JSON.parse(localStorage.getItem("ppss44")||"{}"));}catch(_){}
 let linkedId="",viewRatio=0;
-let page="home",section="engine",index=0,editing="",art="",activeId="",returnFocus=null,toastTimer,scrollTarget=0;
+let page="home",section="power",index=0,editing="",art="",activeId="",returnFocus=null,toastTimer,scrollTarget=0;
 function persist(){
  try{localStorage.setItem("ppss44",JSON.stringify(state));return true;}
  catch(e){toast("Local storage is full. Try without cover art.");return false;}
@@ -113,19 +113,60 @@ function show(next){
  if(page==="home")homeScreen();else if(page==="collection")collection();else settings();
 }
 function settings(){
- $("main").innerHTML=`<section class="pane"><div class="split"><div class="side">${[["engine","Emulator","pad"],["presets","Play style","tune"],["explain","Game help","help"],["look","Home screen","display"]].map(([act,title,ic])=>`<button class="navItem ${act===section?"here":""}" data-action="tab-${act}">${icon(ic)}${title}</button>`).join("")}</div><div class="right"></div></div></section>`;
+ $("main").innerHTML=`<section class="pane powerPane"><div class="split"><div class="side">${[["power","Performance","tune"],["graphics","Graphics","chip"],["engine","Emulator","pad"],["presets","Picture","display"],["explain","Game help","help"],["look","Home screen","display"]].map(([act,title,ic])=>`<button class="navItem ${act===section?"here":""}" data-action="tab-${act}">${icon(ic)}${title}</button>`).join("")}</div><div class="right"></div></div></section>`;
  drawRight();focusEl($(".navItem.here"));footer();
+}
+let power={mode:"optimized",family:"auto",cpu:true,gpu:false,ram:false};
+const modes={balanced:["Balanced","Less heat"],optimized:["Optimized","Everyday play"],performance:["Performance","Extra buffering"]};
+const families={auto:"Auto",adreno:"Adreno",mali:"Mali",off:"Off"};
+function powerPanel(graphics=false){
+ const chips=(kind,options,active)=>'<div class="choices">'+Object.entries(options).map(([key,v])=>
+   `<button data-action="${kind}-${key}" aria-pressed="${key===active}" class="choice ${key===active?"selected":""}">${Array.isArray(v)?esc(v[0])+"<small>"+esc(v[1])+"</small>":esc(v)}</button>`).join("")+'</div>';
+ const toggle=(id,label,desc)=>`<button class="listItem toggle" data-action="switch-${id}" role="switch" aria-checked="${power[id]}"><div><b>${label}</b><small>${desc}</small></div><span class="slider"><i></i></span></button>`;
+ const defaults={balanced:[false,false,false],optimized:[true,false,false],performance:[true,true,true]}[power.mode];
+ const custom=defaults.some((v,i)=>v!==power[["cpu","gpu","ram"][i]]);
+ const warning=power.hot?"The phone is hot. Extra CPU, graphics and memory use will pause if it’s still hot at launch.":power.tight?"Memory is low. Extra graphics and memory use will pause if it’s still low at launch.":power.ram&&power.boostAvailable===false?"Extra memory needs about 8 GB of total RAM and 3 GB available at launch.":"";
+ const help={auto:"Check the graphics chip when the game starts. Your chosen driver stays in place.",adreno:"On Adreno, show the newest ready frame for quick controls. Use a supported Turnip driver or the phone driver.",mali:"On Mali, show frames in order for steadier pacing. Start with the phone driver.",off:"Keep the emulator’s usual frame timing."};
+ if(graphics)return `<h2>Graphics chip</h2>${chips("family",families,power.family)}
+ <p class="fine">${help[power.family]} Manual frame timing in Picture or Game settings takes priority.</p>
+ <div class="list">${row("drivers","Install or choose a driver","Pick a built-in driver or import a trusted Linux ARM64 (glibc) ZIP.","chip")}${row("driverhelp","Which driver works on my phone?","Check your ZIP type and see what to try first.","help")}</div>`;
+ return `<div class="between"><h2>Performance${custom?" · Custom":""}</h2><small>${esc(power.model||"PS4")}${power.free!=null?" · "+(power.free/1024).toFixed(1)+" GB available":""}</small></div>
+ ${chips("plan",modes,power.mode)}
+ <p class="fine">Pick a mode or adjust the switches. Changes apply next launch.</p>
+ ${warning?'<p class="warm">'+warning+'</p>':""}
+ <div class="list">
+ ${toggle("cpu","Use more CPU cores","Use all available cores. Turn off to favor the faster cores and save power.")}
+ ${toggle("gpu","Extra graphics buffer","Queue another frame if supported. This can reduce stutter or add delay.")}
+ ${toggle("ram","Use more memory","Keep memory ready for reuse. Pauses if your phone is low on RAM.")}
+ </div>`;
+}
+function changePower(key,arg,act){
+ if(key==="plan" && modes[arg]){
+   power.mode=arg; power.cpu=arg!=="balanced"; power.ram=power.gpu=arg==="performance";
+ }else if(key==="family" && families[arg])power.family=arg;
+ else if(key==="switch" && ["cpu","gpu","ram"].includes(arg))power[arg]=!power[arg];
+ else return;
+ const {mode,family,cpu,gpu,ram}=power;
+ redrawPower(act);
+ send("power",{mode,family,cpu,gpu,ram});
+}
+function redrawPower(act){
+ if(page!=="settings"||!["power","graphics"].includes(section))return;
+ const pane=$(".right"),offset=pane.scrollTop;
+ drawRight();pane.scrollTop=offset;
+ if(act&&$("#overlay").hidden)focusEl($('[data-action="'+act+'"]'));
 }
 function drawRight(){
  let p=profiles[state.mode],body="";
- if(section==="presets"){
-  body=`<h2>Play style</h2><p>Tap a preset to change global graphics and audio settings. Game overrides take priority.</p><div class="list">${Object.entries(profiles).map(([id,v])=>row("mode-"+id,v.label,v.desc,"go")).join("")}</div><div class="actions">${b("details","Preview "+p.label)}${b("defaults","Reset preset values")}</div>`;
+ if(section==="power"||section==="graphics"){body=powerPanel(section==="graphics");}
+ else if(section==="presets"){
+  body=`<h2>Picture</h2><p>Tap a preset to change global graphics and audio settings. Game overrides take priority.</p><div class="list">${Object.entries(profiles).map(([id,v])=>row("mode-"+id,v.label,v.desc,"go")).join("")}</div><div class="actions">${b("details","Preview "+p.label)}${b("defaults","Reset preset values")}</div>`;
  }else if(section==="explain"){
-  body=`<h2>Game help</h2><p>Auto lets the emulator choose. Use main setting follows the choice you made for all games.</p><div class="list">${row("help-heat","My phone gets hot","Reduce the work needed to draw each frame")}${row("help-flicker","The picture looks wrong","Fix flickering, missing objects or strange colors")}${row("help-stuck","A game won’t start","Check the folder, then try a different way to run it")}${row("help-normal","What can I leave alone?","Sound, smoothness and graphics storage")}</div>`;
+  body=`<h2>Game help</h2><p>Auto lets the emulator choose. “Use main setting” follows the choice you made for all games.</p><div class="list">${row("help-heat","My phone gets hot","Reduce the work needed to draw each frame")}${row("help-flicker","The picture looks wrong","Fix flickering, missing objects or strange colors")}${row("help-stuck","A game won’t start","Check the folder, then try a different way to run it")}${row("help-normal","What can I leave alone?","Sound, smoothness and graphics storage")}</div>`;
  }else if(section==="look"){
   body=`<h2>Home screen</h2><p>These changes take effect here immediately.</p><div class="list">${row("motion","Moving background",state.still?"Off":"On",state.still?"go":"check",!state.still)}${row("time","24-hour clock",state.clock24?"On":"Off",state.clock24?"check":"go",state.clock24)}${row("controls","Touch and controller","Show controls","pad")}</div>`;
  }else{
-  body=`<h2>Emulator</h2><p>Global settings · PPSS44 ARM64</p><div class="list">${row("advanced","PS4 settings","Graphics, performance, audio, controls and configuration files.","settings")}${row("drivers","Graphics drivers","Phone driver via Vortek, Turnip or PanVK for Linux ARM64.","chip")}${row("sources","Manage games","Link a game folder or import a copy.","pad")}${row("about","About PPSS44","Version 0.2","help")}</div>`;
+  body=`<h2>Emulator</h2><p>Global settings · PPSS44 ARM64</p><div class="list">${row("advanced","PS4 settings","Graphics, performance, audio, controls and configuration files.","settings")}${row("drivers","Graphics drivers","Phone driver via Vortek, Turnip or PanVK for Linux ARM64.","chip")}${row("sources","Manage games","Link a game folder or import a copy.","pad")}${row("about","About PPSS44","Version 0.3","help")}</div>`;
  }
  $(".right").innerHTML=body;
 }
@@ -206,6 +247,8 @@ function action(a){
  const [key,...rest]=a.split("-"),arg=rest.join("-");
  const g=state.games.find(x=>x.id===arg);
  switch(key){
+ case "plan":case "switch":case "family":changePower(key,arg,a);break;
+ case "driverhelp":modal("Choosing a driver",`<div class="list">${info("Start with System","Use the graphics software already on your phone. No download needed.","Any phone")}${info("Snapdragon and Adreno","For the Snapdragon 8s Gen 4, the included Turnip gen8 is an option if System has trouble.","Turnip")}${info("Mali and Immortalis","Some newer Mali chips can also use the included PanVK V4 driver.","PanVK")}</div><p>Only Linux ARM64 (glibc) driver ZIPs fit this release. Android Bionic drivers cannot load. Installing a ZIP adds it to the list. Select it to use it on the next start.</p><div class="actions">${b("drivers","Open drivers","chip","primary")}</div>`);break;
  case "saves":saves(arg);break;
  case "savelist":savePanel();break;
  case "zipin":zipAction("zipIn");break;
@@ -217,9 +260,9 @@ function action(a){
  case "askrestore":modal("Replace all saved progress?",`<p>This will replace every save slot for ${saveId} in PPSS44. The current progress will be backed up automatically before replacement. Make sure the game is closed.</p><div class="actions">${b("savelist","Cancel","","primary")}${b("restore","Replace saves")}</div>`);break;
  case "restore":zipAction("zipRestore");break;
 
- case "mbtip":modal("Maxiboost ON",`<p>Start with Balanced. Change one setting at a time and compare the same fight.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Driver","If a driver works well, keep it.","Keep")}${info("Phone getting warm?","Switch to the Cooler play style and restart the game.","540p")}</div><div class="actions">${b("settings","Settings","tune","primary")}${b("close","Done")}</div>`);break;
+ case "mbtip":modal("Maxiboost ON",`<p>Start with Optimized and Auto. Link the CUSA15000 folder with eboot.bin. The game stays in place.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Driver","If a driver works well, keep it.","Keep")}${info("Phone getting warm?","Switch to the Cooler picture preset and restart the game.","540p")}</div><div class="actions">${b("settings","Settings","tune","primary")}${b("close","Done")}</div>`);break;
 
- case "home":case "collection":case "settings":if(key==="settings")section="engine";show(key);break;
+ case "home":case "collection":case "settings":if(key==="settings")section="power";show(key);break;
  case "select":if(index===+arg)action("activate");else choose(+arg);break;
  case "activate":action(titles()[index].act);break;
  case "tab":section=arg;show("settings");break;
@@ -244,7 +287,7 @@ function action(a){
 
  case "details":{let p=profiles[state.mode];modal("Inside "+p.label,`<p>These are requested values. Some games set their own resolution or need a specific patch.</p><div class="list">${info("Picture","Target size, in full screen.",p.w+" × "+p.h)}${info("Frame timing",p.timing==="Mailbox"?"Shows the latest ready frame.":"Displays frames in order.",p.timing)}${info("Sound","Standard audio output.","SDL")}${info("Graphics cache","Keep reusable graphics data.","On")}${info("Dump Shaders","Skip writing debug files.","Off")}${state.mode==="safe"?info("Extra compatibility","Move graphics data more carefully. This may fix a broken picture but can be slower.","On"):""}</div><p>Your controls, game engine and graphics driver stay the same.</p><div class="actions">${b("tab-explain","Game help","help")}${b("close","Done","","primary")}</div>`);break;}
  case "controls":modal("Controls",`<div class="list">${info("Choose a tile","Swipe or tap a different tile.","D-pad")}${info("Open selection","Tap the highlighted tile.","A / Enter")}${info("Go back","Use Android Back.","B / Esc")}${info("Switch tabs","Tap Home, Library or Settings.","L1 / R1")}${info("Edit a game","Select a game, then tap Options.","Start")}</div>`);break;
- case "about":modal("PPSS44  ·  0.2",`<p>Standalone PS4 build using Bachata S4 v0.1.7 and shadPS4 with FEX. No affiliation with Sony or PPSSPP. Use only games you have the right to play.</p><div class="actions">${b("website","PPSS44 on GitHub","arrow")}</div>`);break;
+ case "about":modal("PPSS44  ·  0.3",`<p>A standalone PS4 emulator built with shadPS4, FEX and the open Bachata S4 Android sources. No affiliation with Sony or PPSSPP. Use only games you have the right to play.</p><div class="actions">${b("website","PPSS44 on GitHub","arrow")}</div>`);break;
  case "help":modal("Game settings",`<div class="list">${help[arg].map(r=>info(...r)).join("")}</div><div class="actions">${b("advanced","Advanced settings","pad")}${b("close","Done","","primary")}</div>`);break;
  case "motion":case "time":{let pref=key==="motion"?"still":"clock24";state[pref]=!state[pref];persist();clock();show("settings");focusEl($('[data-action="'+key+'"]'));break;}
  case "close":closeModal();break;
@@ -258,6 +301,10 @@ window.receive=(type,data)=>{
    if(report.message)toast(report.message);
    if(!$("#overlay").hidden&&saveId===report.id){savedList=report.items;savePanel();}
    break;
+ }
+ case "power":{
+  const current=document.activeElement?.closest?.(".right")?document.activeElement.dataset.action:null;
+  power=JSON.parse(data);redrawPower(current);break;
  }
  case "status":
 
@@ -328,7 +375,7 @@ function keys(key){
  if(!dialog&&page==="home"&&((key==="ArrowDown"&&cur.closest("nav"))||(key==="ArrowUp"&&cur.closest("footer")))){focusEl($(".chosen"));return;}
  if(!dialog&&page==="settings"){
   if(cur.closest(".side")&&key==="ArrowRight"){focusEl($(".right .selected")||$(".right button"));return;}
-  if(cur.closest(".right")&&key==="ArrowLeft"&&(!cur.previousElementSibling||!cur.parentElement.classList.contains("actions"))){focusEl($(".here"));return;}
+  if(cur.closest(".right")&&key==="ArrowLeft"&&(!cur.closest(".choices")||!cur.previousElementSibling)&&(!cur.previousElementSibling||!cur.parentElement.classList.contains("actions"))){focusEl($(".here"));return;}
  }
  let options=$$(dialog?"#overlay button,#overlay input":"nav button,main button,footer button").filter(v=>v.tabIndex!==-1&&v.getBoundingClientRect().height);
  if(!options.includes(cur)){focusEl(options[0]);return;}
