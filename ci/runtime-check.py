@@ -29,7 +29,9 @@ with download("v41.zip","https://github.com/StevenMXZ/Adreno-Tools-Drivers/relea
 with download("android.apk","https://github.com/JICA98/Bachata-S4/releases/download/v0.2.8/bachatas4-0.2.8-release.apk",
               "484c11d66e236a62b2e88e9c6013bd4eaa50dcf1793ad62594aad9bfadab3b9f") as apk:
     print("NATIVE",json.loads(apk.read("assets/runtime/native-runtime.json")))
-    subprocess.run(["python3","-m","pip","install","-q","androguard==4.1.3"],check=True)
+    import site,sys
+    subprocess.run([sys.executable,"-m","pip","install","--user","-q","androguard==4.1.3","loguru"],check=True)
+    site.addsitedir(site.getusersitepackages())
     from loguru import logger
     logger.remove()
     from androguard.core.dex import DEX
