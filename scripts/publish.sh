@@ -78,9 +78,9 @@ Choose **Add a game → Play from folder** to use an extracted local game withou
 
 Advanced settings now use the full landscape screen with a scrollable side menu, plain-language descriptions and tap-to-select choices. Settings backups and saved game progress have separate controls.
 
-Includes Bachata S4 v0.1.7, shadPS4, FEX and Box64. Performance and game compatibility vary. Keep your existing saves and app until you have tested this build.
+Includes the Bachata S4 v0.1.7 Android interface with shadPS4, FEX and Box64. The default build uses the [v0.1.8 native runtime](https://github.com/JICA98/Bachata-S4/releases/tag/v0.1.8). Performance and game compatibility vary. Keep your existing saves and app until you have tested this build.
 
-[PPSS44 source and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Bachata S4 source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47)
+[PPSS44 source and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [ARM64 core](https://github.com/zenithblue-oss/shadps4-arm64) · [Bachata S4 source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47)
 
 Signer SHA-256 $cert
 NOTES

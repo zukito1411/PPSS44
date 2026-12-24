@@ -1,8 +1,9 @@
 # shellcheck shell=bash
-# Both paths use exactly the sources for the native release.
+# Android UI overlay baseline and verified release runtime are pinned independently.
 upstream=The412Banner/Bachata-S4
 revision=e688ce36b5a8c7339c2619b3b29f171ca933ed47
-runtime_sha=70791757389a3624ba31d21487a711d9d38f1c2d4b28b5db561c1788b0370646
+runtime_url=https://github.com/JICA98/Bachata-S4/releases/download/v0.1.8/bachatas4-0.1.8-release.apk
+runtime_sha=7cd83fb8b1526d19bee3508ac984a454ce5e7cf71bbfc08ee29a5eb02d827587
 checkout_upstream() {
   git init -q "$1"
   git -C "$1" remote add origin "https://github.com/$upstream.git"

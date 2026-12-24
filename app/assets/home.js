@@ -127,7 +127,7 @@ function drawRight(){
  }else if(section==="look"){
   body=`<h2>Home screen</h2><p>These changes take effect here immediately.</p><div class="list">${row("motion","Moving background",state.still?"Off":"On",state.still?"go":"check",!state.still)}${row("time","24-hour clock",state.clock24?"On":"Off",state.clock24?"check":"go",state.clock24)}${row("controls","Touch and controller","Show controls","pad")}</div>`;
  }else{
-  body=`<h2>Emulator</h2><p>Built in · Bachata S4 0.1.7</p><div class="list">${row("sources","Manage games","Link a folder, import a copy or manage installed games.","pad")}${row("advanced","Advanced settings","Drivers, controllers and more.","settings")}${row("about","About PPSS44","Version 0.2","help")}</div>`;
+  body=`<h2>Emulator</h2><p>Built in · Bachata S4</p><div class="list">${row("sources","Manage games","Link a folder, import a copy or manage installed games.","pad")}${row("advanced","Advanced settings","Drivers, controllers and more.","settings")}${row("about","About PPSS44","Version 0.2","help")}</div>`;
  }
  $(".right").innerHTML=body;
 }

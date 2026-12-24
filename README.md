@@ -2,7 +2,7 @@
 
 # PPSS44
 
-A landscape Android emulator for ARM64 phones. The standalone APK combines a console-style home screen, touch and controller navigation, quick settings and ZIP save backups with the Bachata S4 0.1.7 Android emulator, shadPS4 and FEX.
+A landscape Android emulator for ARM64 phones. The standalone APK combines a console-style home screen, touch and controller navigation, quick settings and ZIP save backups with the Bachata S4 0.1.7 Android interface and 0.1.8 runtime, shadPS4 and FEX.
 
 [Android releases](https://github.com/zukito1411/PPSS44/releases/latest) · [Build status](https://github.com/zukito1411/PPSS44/actions/workflows/android.yml)
 
@@ -45,7 +45,7 @@ Restore supports PPSS44 whole-game archives and matching Bachata Save Manager v1
 
 ## Build from source
 
-[Android workflow](.github/workflows/android.yml) runs the tests on Ubuntu, checks out the [pinned Bachata source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47), applies [the integration changes](integration/overlay.py) and compiles the Android project and its JNI libraries. The default build takes the native runtime and host libraries from the matching [Bachata v0.1.7 release](https://github.com/The412Banner/Bachata-S4/releases/tag/v0.1.7) after verifying [its SHA-256](scripts/upstream.sh). No upstream DEX or signing key is reused.
+[Android workflow](.github/workflows/android.yml) runs the tests on Ubuntu, checks out the [pinned Bachata source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47), applies [the integration changes](integration/overlay.py) and compiles the Android project and its JNI libraries. The default build takes the native runtime and host libraries from the [Bachata v0.1.8 release](https://github.com/JICA98/Bachata-S4/releases/tag/v0.1.8) after verifying [its SHA-256](scripts/upstream.sh). No upstream DEX or signing key is reused. Both guest engines must pass architecture, size and launch protocol checks. [Upstream ARM64 source](https://github.com/zenithblue-oss/shadps4-arm64).
 
 For a local unsigned build use a clean checkout with Git, Git submodules, a JDK 17, Node 22, Python 3, curl, Android command-line tools and `ANDROID_HOME` configured. Network access is required to build.
 
@@ -55,7 +55,7 @@ bash scripts/assemble.sh
 python3 scripts/verify.py build/PPSS44-unsigned.apk
 ```
 
-To compile the native engine from pinned sources, use **Actions → PPSS44 standalone Android → Run workflow → rebuild_core**. This uses [the Debian build script](scripts/build-runtime.sh) and the same Android assembly and verification steps. The signed release is restricted to the main branch of this repository.
+To compile the original 0.1.7 native baseline from pinned sources with the full x86-64 engine, use **Actions → PPSS44 standalone Android → Run workflow → rebuild_core**. This uses [the Debian build script](scripts/build-runtime.sh) and the same Android assembly and verification steps. The signed release is restricted to the main branch of this repository.
 
 ## Signing and updates
 

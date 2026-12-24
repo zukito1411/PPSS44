@@ -11,10 +11,11 @@ checkout_upstream build/engine
 )
 android=build/engine/android/BachataS4
 if [[ ! -d staging ]]; then
-    curl -fLsS --retry 4 "https://github.com/$upstream/releases/download/v0.1.7/bachatas4-0.1.7-release.apk" -o build/core.apk
+    curl -fLsS --retry 4 "$runtime_url" -o build/core.apk
     echo "$runtime_sha  build/core.apk" | sha256sum -c -
     python3 scripts/runtime.py build/core.apk
 fi
+python3 scripts/check-engines.py staging/assets-runtime
 mkdir -p "$android/app/src/main/assets/runtime" "$android/core/runtime/src/main/jniLibs"
 cp -a staging/jniLibs/. "$android/core/runtime/src/main/jniLibs/"
 cp -a staging/assets-runtime/. "$android/app/src/main/assets/runtime/"
