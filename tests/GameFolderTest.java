@@ -46,7 +46,7 @@ public class GameFolderTest {
             if(!expected.getMessage().contains("archives/external")) throw expected;
         }
         Files.delete(outside);
-        System.out.println("PASS: recursive launch scan of "+first.summary()+", new files and inaccessible paths");
+        System.out.println("PASS: recursive one-time link scan of "+first.summary()+", new files and inaccessible paths");
         long count;
         try (var files = Files.walk(root)) { count = files.count(); }
         for (String volume : new String[]{"primary","1234-ABCD"}) {

@@ -17,9 +17,23 @@ public final class BootPlan {
         return OLD.equals(driver) || UPDATE.equals(driver) || (supported && "system".equals(driver));
     }
 
+    public static final String V41_SHA = "7de273e2f306beaa3134d64e922f15ddd0a4a841a062e81b1d8a4877b4ae6906";
+    public static final String V41 = "turnip-" + V41_SHA.substring(0,16);
+
+    public static String choose(String game, String chip, String selected, boolean second, boolean wasNative) {
+        if (second) return wasNative ? UPDATE : V41;
+        return useGen8(game,chip,selected) ? V41 : selected;
+    }
+
+    public static boolean useNative(String id, boolean androidDriver) {
+        return "system".equals(id) || (id.startsWith("turnip-") && androidDriver);
+    }
+
     public static boolean retry(String game, int exit, boolean displayed, boolean stopped,
-                                boolean second, boolean glibc, boolean invalidContent) {
-        return "CUSA15000".equals(game) && exit == 133 && !displayed && !stopped
-                && !second && glibc && !invalidContent;
+                                boolean second, boolean eligible, boolean invalidContent) {
+        if (!"CUSA15000".equals(game) || displayed || stopped || second || !eligible || invalidContent)
+            return false;
+        // Don't fight an OS low-memory kill, a normal exit, or a user stop.
+        return exit > 0 && exit != 137 && exit != 143;
     }
 }

@@ -2,12 +2,6 @@ name: PPSS44 standalone Android
 on:
   push:
     branches: [main]
-    paths:
-      - 'app/**'
-      - 'integration/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'PPSS44-Balanced.json'
   workflow_dispatch:
     inputs:
       rebuild_core:

@@ -22,6 +22,18 @@ with ZipFile(sys.argv[1]) as apk:
         check(apk.getinfo('assets/' + name).file_size > 0, name)
     check(hashlib.sha256(apk.read('assets/drivers/turnip-gen8-EMULATOR.zip')).hexdigest() ==
           '5144c05fc8f724cd282807e3c3a2acfb3524df743f8c8ef9591e93744f097297', 'Gen8 driver')
+    from bionic import check_native
+    check_native(apk)
+    v41 = apk.read('assets/drivers/Turnip_Gen8_V41.zip')
+    check(hashlib.sha256(v41).hexdigest() == '7de273e2f306beaa3134d64e922f15ddd0a4a841a062e81b1d8a4877b4ae6906', 'Gen8 V41')
+    with ZipFile(io.BytesIO(v41)) as z:
+        meta = json.loads(z.read("meta.json"))
+        blob = z.read(meta["libraryName"])
+        arm64(blob, "V41")
+        check(b"libc.so" in blob and b"libc.so.6" not in blob, "V41 Android ABI")
+    check(b'da3f9ea9' in apk.read("assets/licenses/mesa-gen8-v41-NOTICE.txt"), "V41 license")
+    check(hashlib.sha256(apk.read("lib/arm64-v8a/libppss44_modern_loader.so")).hexdigest() ==
+          "d16a74d8912546dbaff0fb580861170aca887c989e6dad3f5007f3a01decfb11", "Modern loader")
     updated = apk.read('assets/drivers/gen8-v5.zip')
     check(hashlib.sha256(updated).hexdigest() ==
           '77f4435ceb1944c3bceacfbc9949f1c7b3d9b51cac3c6ef238bc8f8aa0bbf03e', 'Gen8 v5 checksum')
@@ -35,12 +47,14 @@ with ZipFile(sys.argv[1]) as apk:
     dex = [apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes\d*\.dex', n)]
     for cls in ('com/bachatas4/android/DeckActivity', 'com/bachatas4/android/MainActivity',
                 'com/bachatas4/android/LinkedGames', 'space/co/ppss44/GameFolder',
+                'com/bachatas4/android/runtime/process/NativeRuntimeBridge', 'org/libsdl/app/SDLActivity',
+                'com/bachatas4/android/runtime/process/GameService', 'org/libsdl/app/SDLAudioManager',
                 'space/co/ppss44/BootPlan', 'space/co/ppss44/GameScan',
                 'com/bachatas4/android/service/EmulationService', 'space/co/ppss44/SaveVault'):
         check(any(('L' + cls + ';').encode() in d for d in dex), cls)
     xml = apk.read('AndroidManifest.xml')
     for value in ('space.co.ppss44.integrated', 'com.bachatas4.android.DeckActivity',
-                  'android.permission.MANAGE_EXTERNAL_STORAGE'):
+                  'com.bachatas4.android.runtime.process.GameService', ':ppss44_game', 'android.permission.MANAGE_EXTERNAL_STORAGE'):
         check(value.encode('utf-16le') in xml or value.encode() in xml, value)
     for engine, count in [('shadps4', 86), ('box64', 118)]:
         records = json.loads(apk.read('runtime-settings/' + engine + '.json'))
@@ -62,6 +76,7 @@ with ZipFile(sys.argv[1]) as apk:
             print(name, z.getinfo(name).file_size, 'bytes')
         check(z.getinfo('host/shadps4-arm64-fex').file_size > 1_000_000, 'missing engine')
         alt = z.read('modern/host/shadps4-arm64-fex')
+        check(b"--bachata-contract" in alt, "protocol 2")
         check(len(alt)>1_000_000 and alt != z.read("host/shadps4-arm64-fex"), 'second ARM64 engine')
         check("bin/shadps4" not in names and "host/box64" not in names, 'unexpected desktop probe')
         print('Verified', len(entries), 'runtime files and Android integration.')

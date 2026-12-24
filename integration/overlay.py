@@ -103,6 +103,12 @@ if guide:
 print(f'Checked plain-language help for all {count} settings.')
 direct.apply(android, component, edit)
 boot.apply(component, edit)
+import android_runtime
+android_runtime.apply(android, component, edit, manifest)
+session = changes[component("EmulationService")]
+if any(symbol in session for symbol in ("GameScan", "walkFileTree", "Checking $label", "Neither engine")):
+    raise ValueError("Play must never rescan linked archives or discard both exit codes")
+print("Verified launch service has no archive walk.")
 setup=component('SetupScreen')
 edit(setup, 'import androidx.compose.foundation.layout.Column', '''import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -129,6 +135,7 @@ shutil.copyfile(root/'PPSS44-Balanced.json',src/'assets/ppss44-default.json')
 shutil.copyfile(root/'app/assets/logo.png',src/'res/drawable-nodpi/ppss44_mark.png')
 shutil.copyfile(root/'integration/DeckActivity.kt',app/'DeckActivity.kt')
 shutil.copyfile(root/'integration/GameBoot.kt',app/'GameBoot.kt')
+shutil.copyfile(root/'integration/NativeSession.kt',app/'NativeSession.kt')
 shutil.copyfile(root/'integration/LinkedGames.kt',app/'LinkedGames.kt')
 for p,s in changes.items():p.write_text(s)
 print('Applied the PPSS44 integrated home, profile and launch changes.')

@@ -135,7 +135,7 @@ function drawRight(){
 const help={
  heat:[["Try Cooler","Draws a smaller picture to reduce work. It may look a little softer.","540p"],["Frame timing","Shows pictures in order so the phone can wait for the screen.","Fifo"],["Game timing","Keep the usual timing. Raising this can speed up the entire game.","Auto"]],
  flicker:[["Compatibility","Tries a different way to move picture data. Restart the game to compare.","Try"],["Brighter highlights","If the picture looks washed out, try switching HDR off.","Off"],["Graphics drivers","Keep a working driver. If the game still draws incorrectly, try the phone driver or a compatible Turnip driver.","Compare"]],
- stuck:[["Folder access","Check that your folder still contains eboot.bin and sce_sys. Choose it again under Options if you moved it.","Check"],["How to run the game","PPSS44 uses ARM64. Maxiboost ON can retry automatically after an early crash.","Auto"],["Game version","Updates can affect compatibility. Some games cannot run yet.","Check"]],
+ stuck:[["Folder access","Check that your folder still contains eboot.bin and sce_sys. Choose it again under Options if you moved it.","Check"],["How to run the game","Android drivers like V41 use the phone screen directly. Maxiboost can switch engines once if it stops before the first picture.","Auto"],["Game version","Updates can affect compatibility. Some games cannot run yet.","Check"]],
  normal:[["How sound plays","Only change this if sound cuts out or crackles.","SDL"],["Save graphics files for testing","Keeps extra files for developers. Leave it off to save space.","Off"],["Reuse graphics work","Helps reduce stutter when returning to a scene.","On"],["When pictures appear","Shows the latest picture that is ready to display.","Mailbox"]]
 };
 function linkDialog(g=null){
@@ -228,7 +228,7 @@ function action(a){
  case "mode":state.mode=arg;persist();drawRight();footer();focusEl($(".right .selected"));action("apply");break;
  case "apply":send("apply",makeProfile(state.mode));break;
 
- case "sources":modal("Add a game",`<div class="list">${row("link","Play from folder","Choose the folder with eboot.bin, such as PS4/CUSA15000. PPSS44 checks all folders and plays in place.","folder")}${row("library","Import a copy or manage games","Choose Add Game to copy a folder or install a PKG. This uses extra space.","pad")}${row("add","Restore a hidden shortcut","Show a game you unpinned from Home.","plus")}</div>`);break;
+ case "sources":modal("Add a game",`<div class="list">${row("link","Play from folder","Choose the folder with eboot.bin, such as PS4/CUSA15000. PPSS44 checks the files once when you link them.","folder")}${row("library","Import a copy or manage games","Choose Add Game to copy a folder or install a PKG. This uses extra space.","pad")}${row("add","Restore a hidden shortcut","Show a game you unpinned from Home.","plus")}</div>`);break;
  case "link":case "unlink":closeModal();send(key,{id:arg});break;
  case "detach":if(g?.linked)modal("Remove folder link?",`<p>PPSS44 will forget this folder. Your game files and saves will stay where they are. ${g.local?"Your imported copy will appear on Home again.":""}</p><div class="actions">${b("close","Cancel","","primary")}${b("unlink-"+arg,"Remove link")}</div>`);break;
  case "advanced":case "library":case "play":closeModal();send(key,{id:g?.id||""});break;

@@ -1,4 +1,4 @@
-"""Validate selected files, use the compatible driver, then retry once on a pre-frame trap."""
+"""Resolve the selected driver and validate only the boot files on normal starts."""
 def apply(component, edit):
     provider = component("RuntimeLaunchProfileProvider")
     edit(provider, "suspend fun resolve(gameId: String): ResolvedRuntimeProfile",
@@ -10,7 +10,6 @@ def apply(component, edit):
     service = component("EmulationService")
     edit(service, "import android.app.Notification\n", """import android.app.Notification
 import com.bachatas4.android.GameBoot
-import space.co.ppss44.GameScan
 """)
     edit(service, "private fun stopSession() {\n        process?.destroy()", """private fun stopSession() {
         stopRequested = true
@@ -51,27 +50,19 @@ import space.co.ppss44.GameScan
     edit(service, 'runtimeRoot = installedRuntime\n', 'logRoot = filesDir.toPath().resolve("runtime-home/.local/share/shadPS4/log")\n')
     edit(service, 'val outputFile = sessionLog.backendLog.toFile()', '''val outputFile = sessionLog.backendLog.toFile()
         val startedAt = System.currentTimeMillis()''')
-    edit(service, 'com.bachatas4.android.LinkedGames.open(this@EmulationService, gameId).root',
-         '''val folder = com.bachatas4.android.LinkedGames.open(this@EmulationService, gameId)
-                if (!boot.second) {
-                    val job = kotlinx.coroutines.currentCoroutineContext()[Job]
-                    val scan = GameScan.check(folder) { count, section ->
-                        if (stopRequested || job?.isActive != true) throw CancellationException()
-                        val label = section.ifBlank { "game folder" }
-                        ManagedSession.update(ManagedSessionState.Preparing("Checking $label · $count files"))
-                    }
-                    sessionLog.info("Content", scan.summary())
-                    ManagedSession.update(ManagedSessionState.Preparing("Checked ${scan.summary()}"))
-                }
-                folder.root''')
     edit(service, 'val launchProfile = launchProfileProvider.resolve(gameId)', 'val launchProfile = boot.resolve(launchProfileProvider)')
     edit(service, 'ManagedSession.update(ManagedSessionState.Preparing("runtime"))',
          'ManagedSession.update(ManagedSessionState.Preparing(if (boot.second) "Starting the alternate engine…" else "runtime"))')
-    edit(service, 'val installedRuntime = installRuntime()', '''val bundleRoot = installRuntime()
-            val installedRuntime = if (boot.modern) bundleRoot.resolve("modern") else bundleRoot
-            sessionLog.info("Runtime", if (boot.modern) "ARM64 0.2.0" else "ARM64 compatibility")''')
-    edit(service, 'val guestBackend = launchProfile.guestBackend', '''val guestBackend = launchProfile.guestBackend
-            boot.glibc = guestBackend == RuntimeGuestBackend.FEX''')
+    edit(service, 'val installedRuntime = installRuntime()', '''val installedRuntime = when {
+                boot.nativeAndroid -> File(filesDir, "native-runtime").apply { mkdirs() }.toPath()
+                boot.modern -> installRuntime().resolve("modern")
+                else -> installRuntime()
+            }
+            sessionLog.info("Runtime", when {
+                boot.nativeAndroid -> "Android 0.2.8"
+                boot.modern -> "ARM64 0.2.8"
+                else -> "ARM64 compatibility"
+            })''')
     edit(service, 'val nowNanos = System.nanoTime()', 'boot.onFrame()\n                        val nowNanos = System.nanoTime()')
     edit(service, '''                        ManagedSession.update(
                             ManagedSessionState.Failed(RuntimeErrorCode.CONTENT_INVALID, frame.substringAfter("code=")),
@@ -107,6 +98,9 @@ import space.co.ppss44.GameScan
             sessionLog.error("Session", "${error.javaClass.simpleName}: $message")
             val friendly = when {
                 message.startsWith("Can’t read ") -> message
+                message.contains("handshake") -> "The game engine couldn’t connect to the controls."
+                message.contains("display surface") -> "Android couldn’t open the game screen."
+                boot.exit != null -> "The game stopped during startup (code ${boot.exit})."
                 message.contains("not installed") -> "The selected graphics driver is not installed."
                 message.contains("folder", ignoreCase = true) -> "The game folder is unavailable. Choose it again from Options."
                 else -> "The emulator couldn’t start the game."
@@ -130,7 +124,9 @@ import space.co.ppss44.GameScan
         val exit = boot.exit
         return if (exit == 0) ManagedSessionState.Stopped(0)
         else ManagedSessionState.Failed(RuntimeErrorCode.BACKEND_CRASHED, when {
-            boot.second && boot.frames == 0 -> "Neither engine could start this game. Your game files and saves are still in place."
+            boot.frames == 0 && exit == 126 -> "Android couldn’t load the game engine (126)."
+            boot.frames == 0 && exit == 128 -> "The Android game process closed before the first picture."
+            boot.frames == 0 && exit == 133 -> "The game stopped during startup (133), before the first picture."
             boot.frames == 0 -> "The game stopped before it could draw a picture (code ${exit ?: "unknown"})."
             else -> "The game closed unexpectedly (code ${exit ?: "unknown"})."
         })

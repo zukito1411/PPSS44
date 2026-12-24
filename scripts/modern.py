@@ -11,7 +11,7 @@ assets = base/"assets-runtime"
 records = []
 
 def append(target, bundle, manifest, prefix):
-    if (manifest.get('protocolVersion'), manifest.get('schemaVersion')) != (1, 2):
+    if (manifest.get('protocolVersion'), manifest.get('schemaVersion')) != (2 if prefix else 1, 2):
         raise ValueError("Incompatible Android control protocol")
     with ZipFile(bundle) as engine:
         names = {r['path'] for r in manifest['files']}
@@ -35,8 +35,9 @@ def append(target, bundle, manifest, prefix):
 
 with ZipFile(sys.argv[1]) as apk:
     loader = apk.read("lib/arm64-v8a/libbachata_host_loader.so")
-    if loader != (base/"jniLibs/arm64-v8a/libbachata_host_loader.so").read_bytes():
-        raise ValueError("Incompatible glibc startup library")
+    if digest(loader) != "d16a74d8912546dbaff0fb580861170aca887c989e6dad3f5007f3a01decfb11":
+        raise ValueError("Unexpected modern glibc loader")
+    (base/"jniLibs/arm64-v8a/libppss44_modern_loader.so").write_bytes(loader)
     primary = json.loads((assets/"manifest.json").read_bytes())
     modern = json.loads(apk.read("assets/runtime/manifest.json"))
     with ZipFile(assets/"merged.zip", "w", compression=ZIP_DEFLATED, compresslevel=5) as target:

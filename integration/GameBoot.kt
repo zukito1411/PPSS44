@@ -4,70 +4,59 @@ package com.bachatas4.android
 import android.content.Context
 import android.os.Build
 import com.bachatas4.android.runtime.driver.BundledTurnipInstaller
-import com.bachatas4.android.runtime.driver.BundledTurnipPackage
+import com.bachatas4.android.runtime.driver.DriverAbi
+import com.bachatas4.android.runtime.driver.DriverRegistry
 import com.bachatas4.android.runtime.settings.ResolvedRuntimeProfile
 import com.bachatas4.android.runtime.settings.RuntimeGuestBackend
 import space.co.ppss44.BootPlan
 
-/** Per-session selection. Neither path rewrites the user's driver or processor preferences. */
+/** Session-local routing. Never overwrite a selected driver or a game's saved profile. */
 internal class GameBoot(private val context: Context, private val gameId: String) {
-    private val preferences = context.getSharedPreferences("ppss44-boot", Context.MODE_PRIVATE)
-    private var cacheKey: String? = null
-    var modern = false
+    private val root = context.filesDir.toPath().resolve("vulkan-drivers/installed")
+    private val registry = DriverRegistry(root)
+    var nativeAndroid = false
         private set
+    val modern get() = nativeAndroid || gameId == "CUSA15000"
+    val contract = java.util.UUID.randomUUID().toString().replace("-", "")
     var second = false
+        private set
     var frames = 0
-    var glibc = false
     var invalid = false
     var exit: Int? = null
-    var driver: String? = null
+    private var eligible = false
 
-    private fun ensureGraphics(): String {
-        val pkg = BundledTurnipPackage(
-            assetPath = "drivers/gen8-v5.zip",
-            assetName = "Turnip-gen8-v5-9c7e022-EMULATOR.zip",
-            displayLabel = "Turnip Gen8 v5",
-            versionMarker = "gen8-v5-9c7e022",
-            releaseTag = "gen8-v5",
-            sha256 = BootPlan.GEN8_SHA,
-        )
-        return BundledTurnipInstaller(
-            registryRoot = context.filesDir.toPath().resolve("vulkan-drivers/installed"),
-            openAsset = { context.assets.open(pkg.assetPath) },
-            packageSpec = pkg,
-        ).ensureInstalled().metadata.id
+    private fun ensureBundled(id: String) {
+        val bionic = id == BootPlan.V41
+        val sha = if (bionic) BootPlan.V41_SHA else BootPlan.GEN8_SHA
+        if (registry.resolve(id)?.metadata?.sha256 == sha) return
+        val asset = if (bionic) "Turnip_Gen8_V41.zip" else "gen8-v5.zip"
+        val driver = BundledTurnipInstaller(
+            registryRoot = root,
+            openAsset = { context.assets.open("drivers/$asset") },
+            expectedSha256 = sha,
+            assetName = asset,
+            versionMarker = if (bionic) "gen8-v41" else "gen8-v5-9c7e022",
+            sourceRepository = if (bionic) "StevenMXZ/Adreno-Tools-Drivers" else "JICA98/bachata-s4-drivers",
+            releaseTag = if (bionic) "v27-r4" else "gen8-v5",
+        ).ensureInstalled()
+        check(driver.metadata.id == id)
     }
 
     suspend fun resolve(provider: RuntimeLaunchProfileProvider): ResolvedRuntimeProfile {
-        // A legacy installation may have saved Box64. The official packaged x86
-        // target is only a probe, so both runtime builds use the full ARM64 core.
         val original = provider.resolve(gameId, RuntimeGuestBackend.FEX)
-        if (!second) {
-            driver = if (BootPlan.useGen8(gameId, Build.SOC_MODEL.orEmpty(), original.driverId)) {
-                runCatching { ensureGraphics() }.getOrDefault(original.driverId)
-            } else original.driverId
-            if (gameId == "CUSA15000") {
-                val options = original.settings.mapValues { it.value.value?.toString() }.hashCode()
-                val key = "$gameId-$driver-$options-v2"
-                cacheKey = key
-                modern = preferences.getBoolean(key, true)
-            }
-        }
-        return original.copy(driverId = driver ?: original.driverId)
+        val selected = BootPlan.choose(gameId, Build.SOC_MODEL.orEmpty(), original.driverId, second, nativeAndroid)
+        if (selected == BootPlan.V41 || selected == BootPlan.UPDATE) ensureBundled(selected)
+        val driver = if (DriverRegistry.ID_PATTERN.matches(selected)) registry.resolve(selected) else null
+        nativeAndroid = BootPlan.useNative(selected, driver?.metadata?.abi == DriverAbi.ANDROID_BIONIC)
+        eligible = driver != null && (selected == BootPlan.V41 || selected == BootPlan.UPDATE ||
+            Build.SOC_MODEL.orEmpty().uppercase().let { "SM8735" in it || "8S GEN 4" in it })
+        return original.copy(driverId = selected)
     }
 
-    fun onFrame() {
-        // A process reaching the launcher or showing a splash is not proof of sustained rendering.
-        if (++frames == 120 && second) {
-            val key = cacheKey ?: return
-            preferences.edit().putBoolean(key, modern).apply()
-        }
-    }
+    fun onFrame() { frames++ }
 
     fun switchAfterEarlyExit(stopped: Boolean): Boolean {
-        if (!BootPlan.retry(gameId, exit ?: -1, frames > 0, stopped, second, glibc, invalid)) return false
-        modern = !modern
-        cacheKey?.let { preferences.edit().remove(it).apply() }
+        if (!BootPlan.retry(gameId, exit ?: -1, frames > 0, stopped, second, eligible, invalid)) return false
         second = true
         exit = null
         return true
