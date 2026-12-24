@@ -96,7 +96,7 @@ import com.bachatas4.android.GameBoot
             val message = error.message.orEmpty()
             sessionLog.error("Session", "${error.javaClass.simpleName}: $message")
             val friendly = when {
-                message.startsWith("Can’t read ") -> message
+                message.startsWith("Can’t read ") || message.startsWith("Android Turnip") -> message
                 message.contains("Linux ARM64") -> message
                 message.contains("vortek", ignoreCase = true) -> "Phone driver unavailable. Choose a compatible Linux ARM64 driver in Options."
                 message.contains("handshake") -> "The game engine couldn’t connect to the controls."
@@ -178,7 +178,7 @@ import com.bachatas4.android.GameBoot
                     style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp))
                 Button(onClick = onExit) { Text("Back to library") }
-                if (showDriverActions && (issue?.contains("not installed") == true || issue?.contains("Linux ARM64") == true))
+                if (showDriverActions && (issue?.contains("not installed") == true || issue?.contains("Linux ARM64") == true || issue?.startsWith("Android Turnip") == true))
                     Button(onClick = onOpenDrivers) { Text("Graphics drivers") }
             }
         }''')

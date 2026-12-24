@@ -92,7 +92,7 @@ def apply(component, edit):
                                 BachataPanel(modifier = Modifier.fillMaxWidth(), color = BachataPalette.RaisedSurface) {
                                     Column(modifier = Modifier.padding(12.dp)) {
                                         Text("Game engine · ARM64 FEX", fontWeight = FontWeight.Bold)
-                                        Text("Use the phone driver via Vortek or choose a Linux ARM64 driver. Choose a CPU preset under Performance.",
+                                        Text("Choose the phone driver, Android Turnip or a built-in driver. Find speed options under Performance.",
                                             color = BachataPalette.Secondary)
                                     }
                                 }
@@ -253,4 +253,4 @@ import androidx.compose.foundation.rememberScrollState''')
         ('Switch to System Driver','Use phone driver'),
         ('Uses the device’s Android Vulkan driver through the experimental ', 'System uses the phone’s Vulkan driver via Vortek. '),
         ('Vortek compatibility layer. Compatibility varies by device and game. ', 'If a game fails to start, '),
-        ('Opt-in only — never selected automatically.', 'try a Linux ARM64 driver for your GPU.')])
+        ('Opt-in only — never selected automatically.', 'try a built-in driver for your graphics chip.')])

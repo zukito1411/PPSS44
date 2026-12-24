@@ -52,7 +52,7 @@ class DriverManagerViewModel @Inject constructor(
         RuntimeVulkanDriverIds.SYSTEM -> "GLIBC"
         RuntimeVulkanDriverIds.SYSTEM_VORTEK -> "GLIBC"
         else -> installed.firstOrNull { it.metadata.id == id }?.let {
-            if (it.metadata.abi == com.bachatas4.android.runtime.driver.DriverAbi.LINUX_GLIBC) "GLIBC" else null
+            if (it.metadata.abi == com.bachatas4.android.runtime.driver.DriverAbi.LINUX_GLIBC) "GLIBC" else "ANDROID"
         }
     }
 
@@ -79,7 +79,7 @@ class DriverManagerViewModel @Inject constructor(
             if (it.scope != scope) it else it.copy(installed = installed, available = available,
                 selectedDriverId = selected, inherited = inherited, pendingDeleteId = null,
                 host = active, savedDrivers = saved,
-                error = if (missing) "Selected driver is not installed or incompatible. Choose the phone driver or a Linux ARM64 driver." else null)
+                error = if (missing) "Selected driver is not installed or incompatible. Select the phone driver or install a compatible driver ZIP." else null)
         }
     }
 

@@ -52,7 +52,7 @@ tap("plan-performance");
 assert.equal(calls.at(-1)[0],"power");
 assert.deepEqual(JSON.parse(calls.at(-1)[1]),{mode:"performance",family:"auto",cpu:true,gpu:true,ram:true});
 for(const part of ["cpu","gpu","ram"])tap("switch-"+part);
-tap("tab-graphics");tap("driverhelp");tap("close");
+tap("tab-graphics");tap("driverhelp");assert.match(q(".sheet").textContent,/Add driver ZIP/);tap("close");
 for(const family of ["adreno","mali","off","auto"]){
  tap("family-"+family);
  assert.deepEqual(JSON.parse(calls.at(-1)[1]),{mode:"performance",family,cpu:false,gpu:false,ram:false});
@@ -67,7 +67,7 @@ assert.equal(JSON.parse(calls.at(-1)[1]).values["gpu.internal_screen_height"],54
 tap("mode-safe");assert.equal(JSON.parse(calls.at(-1)[1]).values["gpu.direct_memory_access_enabled"],false);
 tap("defaults");tap("reset");assert.deepEqual(JSON.parse(calls.at(-1)[1]).values,{});
 tap("tab-explain");
-for(const act of ["heat","flicker","normal","stuck"]){tap("help-"+act);assert.ok(q(".sheet"));tap("close");}
+for(const act of ["black","heat","flicker","normal","stuck"]){tap("help-"+act);assert.ok(q(".sheet"));if(act==="black")assert.match(q(".sheet").textContent,/Gen8 V41/);tap("close");}
 tap("tab-look");tap("motion");tap("time");tap("controls");tap("close");
 tap("tab-engine");tap("advanced");assert.equal(calls.at(-1)[0],"advanced");
 tap("home");

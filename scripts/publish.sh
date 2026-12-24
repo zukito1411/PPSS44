@@ -57,7 +57,7 @@ python3 scripts/verify.py "dist/$apk"
 cat > "$work/notes" <<NOTES
 Standalone PS4 emulator for ARM64 Android 12 and later. Includes a source-built shadPS4/FEX core, the PPSS44 home screen, direct folder play, backup ZIPs and six Linux graphics drivers. Back up important saves before updating.
 
-Open **Settings → Performance**. Optimized is the starting mode. Balanced leaves more resources free. Performance requests extra buffering and memory, subject to phone limits. Auto checks the Vulkan device. You can keep the phone driver or import a compatible Linux ARM64 (glibc) driver ZIP. Bionic ZIPs are incompatible.
+Open **Settings → Performance**. Optimized is the starting mode. Balanced leaves more resources free. Performance requests extra buffering and memory, subject to phone limits. Auto checks the Vulkan device. Choose your phone driver, a Linux ARM64 driver or experimental Android Turnip on Adreno. For a game with sound but no picture, stop it, open **Options → Graphics driver** on its tile and select a different driver. To try a trusted Android Turnip package, use **Add driver ZIP**, tap **Select** and restart the game.
 
 Device compatibility, game startup and frame rates are unverified. [Source and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Upstream PS4 sources](https://github.com/The412Banner/Bachata-S4/tree/7f3b198189cc1522f06084f3b25909c9a57de598)
 

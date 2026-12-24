@@ -3,6 +3,9 @@ package com.bachatas4.android
 
 import android.content.Context
 import com.bachatas4.android.runtime.driver.DriverAbi
+import com.bachatas4.android.runtime.driver.InstalledDriver
+import com.bachatas4.android.runtime.vortek.AndroidTurnip
+import com.bachatas4.android.runtime.vortek.VortekServerController
 import com.bachatas4.android.runtime.driver.DriverRegistry
 import com.bachatas4.android.runtime.settings.ResolvedRuntimeProfile
 import com.bachatas4.android.runtime.settings.RuntimeGuestBackend
@@ -20,14 +23,22 @@ internal class GameBoot(context: Context, private val gameId: String) {
         return plan.environment(source != ValueSource.DEFAULT, base["GLIBC_TUNABLES"])
     }
 
+    private var androidDriver: InstalledDriver? = null
+    val hostLabel: String get() = androidDriver?.metadata?.id ?: "system"
+    fun controller(nativeDir: String): VortekServerController =
+        androidDriver?.let { VortekServerController(AndroidTurnip(nativeDir, it)) }
+            ?: VortekServerController()
+
     var frames = 0
     var exit: Int? = null
 
     suspend fun resolve(provider: RuntimeLaunchProfileProvider): ResolvedRuntimeProfile {
         val profile = provider.resolve(gameId, RuntimeGuestBackend.FEX)
         val id = profile.driverId
-        val abi = if (DriverRegistry.ID_PATTERN.matches(id)) registry.resolve(id)?.metadata?.abi else null
+        val driver = if (DriverRegistry.ID_PATTERN.matches(id)) registry.resolve(id) else null
+        val abi = driver?.metadata?.abi
         val resolved = BootPlan.driver(id, abi?.let { it == DriverAbi.LINUX_GLIBC })
+        androidDriver = driver?.takeIf { abi == DriverAbi.ANDROID_BIONIC }
         return profile.copy(driverId = resolved)
     }
 }

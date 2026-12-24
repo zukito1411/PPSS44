@@ -17,6 +17,31 @@ class ReleaseProfileTest {
     private val catalog = RuntimeSettingCatalog.loadFromResources()
     private val resolver = RuntimeProfileResolver(catalog.shadPs4)
 
+    @Test fun androidTurnipRequiresVulkanModuleAndSkipsLinuxManifest() {
+        val installer = TurnipPackageInstaller(temp.newFolder().toPath(), 31)
+        fun install(module: Boolean): com.bachatas4.android.runtime.driver.InstalledDriver {
+            val stream = java.io.ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(stream).use { zip ->
+                zip.putNextEntry(java.util.zip.ZipEntry("meta.json"))
+                zip.write("""{"schemaVersion":1,"name":"Test","libraryName":"libvulkan_test.so"}""".toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(java.util.zip.ZipEntry("libvulkan_test.so"))
+                val header = ByteArray(64)
+                byteArrayOf(127, 69, 76, 70, 2, 1).copyInto(header)
+                header[18] = 183.toByte()
+                zip.write(header)
+                zip.write("libc.so\u0000".toByteArray())
+                if (module) zip.write("HMI\u0000".toByteArray())
+                zip.closeEntry()
+            }
+            return installer.install(stream.toByteArray().inputStream(), DriverPackageSource(assetName = "driver.zip"))
+        }
+        val installed = install(true)
+        assertEquals(DriverAbi.ANDROID_BIONIC, installed.metadata.abi)
+        assertNull(installed.icdManifest)
+        assertTrue(runCatching { install(false) }.exceptionOrNull() is IllegalArgumentException)
+    }
+
     @Test fun releaseScopesAndDriverInheritance() {
         assertEquals(95, catalog.shadPs4.size)
         val global = RuntimeProfile(driverId = "turnip-77f4435ceb1944c3", values = mapOf(

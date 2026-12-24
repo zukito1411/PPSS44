@@ -11,10 +11,11 @@ public class BootPlanTest {
             BootPlan.driver("turnip-0000000000000000", null);
             throw new AssertionError("Missing driver selection must be reported");
         } catch (IllegalStateException expected) { check(expected.getMessage().contains("not installed")); }
+        check("system-vortek".equals(BootPlan.driver("turnip-7de273e2f306beaa", false)));
         try {
-            BootPlan.driver("turnip-7de273e2f306beaa", false);
-            throw new AssertionError("An Android driver cannot be loaded in the Linux host");
-        } catch (IllegalArgumentException expected) { check(expected.getMessage().contains("Linux ARM64")); }
-        System.out.println("PASS: FEX phone transport, native Linux drivers, stale or incompatible selections");
+            BootPlan.driver("panvk-0000000000000000", false);
+            throw new AssertionError("Unexpected Android PanVK");
+        } catch (IllegalArgumentException expected) { check(expected.getMessage().contains("Unsupported")); }
+        System.out.println("PASS: V41 via Android, Linux direct, system and missing-driver routing");
     }
 }

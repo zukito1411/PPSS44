@@ -91,6 +91,8 @@ if guide:
 print(f'Checked plain-language help for all {count} settings.')
 profiles.apply(component, edit)
 boot.apply(component, edit)
+import graphics
+graphics.apply(android, component, edit)
 # Keep the newer app's Room schema untouched when installing this source build.
 edit(component("DataModule"), "RuntimeProfileStore(context.filesDir)", 'RuntimeProfileStore(context.filesDir.resolve("ppss44-fex"))')
 edit(component("DataModule"), '"bachata.db"', '"ppss44-fex.db"')

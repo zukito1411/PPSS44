@@ -129,7 +129,7 @@ function powerPanel(graphics=false){
  const help={auto:"Check the graphics chip when the game starts. Your chosen driver stays in place.",adreno:"On Adreno, show the newest ready frame for quick controls. Use a supported Turnip driver or the phone driver.",mali:"On Mali, show frames in order for steadier pacing. Start with the phone driver.",off:"Keep the emulator’s usual frame timing."};
  if(graphics)return `<h2>Graphics chip</h2>${chips("family",families,power.family)}
  <p class="fine">${help[power.family]} Manual frame timing in Picture or Game settings takes priority.</p>
- <div class="list">${row("drivers","Install or choose a driver","Pick a built-in driver or import a trusted Linux ARM64 (glibc) ZIP.","chip")}${row("driverhelp","Which driver works on my phone?","Check your ZIP type and see what to try first.","help")}</div>`;
+ <div class="list">${row("drivers","Install or choose a driver","Import a trusted Android Turnip ZIP like Gen8 V41, or choose a built-in driver.","chip")}${row("driverhelp","Which driver works on my phone?","Check your ZIP type and see what to try first.","help")}</div>`;
  return `<div class="between"><h2>Performance${custom?" · Custom":""}</h2><small>${esc(power.model||"PS4")}${power.free!=null?" · "+(power.free/1024).toFixed(1)+" GB available":""}</small></div>
  ${chips("plan",modes,power.mode)}
  <p class="fine">Pick a mode or adjust the switches. Changes apply next launch.</p>
@@ -162,19 +162,20 @@ function drawRight(){
  else if(section==="presets"){
   body=`<h2>Picture</h2><p>Tap a preset to change global graphics and audio settings. Game overrides take priority.</p><div class="list">${Object.entries(profiles).map(([id,v])=>row("mode-"+id,v.label,v.desc,"go")).join("")}</div><div class="actions">${b("details","Preview "+p.label)}${b("defaults","Reset preset values")}</div>`;
  }else if(section==="explain"){
-  body=`<h2>Game help</h2><p>Auto lets the emulator choose. “Use main setting” follows the choice you made for all games.</p><div class="list">${row("help-heat","My phone gets hot","Reduce the work needed to draw each frame")}${row("help-flicker","The picture looks wrong","Fix flickering, missing objects or strange colors")}${row("help-stuck","A game won’t start","Check the folder, then try a different way to run it")}${row("help-normal","What can I leave alone?","Sound, smoothness and graphics storage")}</div>`;
+  body=`<h2>Game help</h2><p>Auto lets the emulator choose. “Use main setting” follows the choice you made for all games.</p><div class="list">${row("help-black","I hear sound but see a black screen","Change the picture for just this game")}${row("help-heat","My phone gets hot","Reduce the work needed to draw each frame")}${row("help-flicker","The picture looks wrong","Fix flickering, missing objects or strange colors")}${row("help-stuck","A game won’t start","Check the folder, then try a different way to run it")}${row("help-normal","What can I leave alone?","Sound, smoothness and graphics storage")}</div>`;
  }else if(section==="look"){
   body=`<h2>Home screen</h2><p>These changes take effect here immediately.</p><div class="list">${row("motion","Moving background",state.still?"Off":"On",state.still?"go":"check",!state.still)}${row("time","24-hour clock",state.clock24?"On":"Off",state.clock24?"check":"go",state.clock24)}${row("controls","Touch and controller","Show controls","pad")}</div>`;
  }else{
-  body=`<h2>Emulator</h2><p>Global settings · PPSS44 ARM64</p><div class="list">${row("advanced","PS4 settings","Graphics, performance, audio, controls and configuration files.","settings")}${row("drivers","Graphics drivers","Phone driver via Vortek, Turnip or PanVK for Linux ARM64.","chip")}${row("sources","Manage games","Link a game folder or import a copy.","pad")}${row("about","About PPSS44","Version 0.3","help")}</div>`;
+  body=`<h2>Emulator</h2><p>Global settings · PPSS44 ARM64</p><div class="list">${row("advanced","PS4 settings","Graphics, performance, audio, controls and configuration files.","settings")}${row("drivers","Graphics drivers","Choose the phone driver, Android Turnip or a built-in Linux driver.","chip")}${row("sources","Manage games","Link a game folder or import a copy.","pad")}${row("about","About PPSS44","Version 0.3","help")}</div>`;
  }
  $(".right").innerHTML=body;
 }
 
 const help={
+ black:[["Why the counter moves","The game can produce sound and count frames even if your screen never receives a picture.","FPS"],["Change one game","Stop the game. Open Options → Graphics driver on its tile. Try the phone driver first, then restart the game.","System"],["If you use Adreno","To try Android Turnip, tap Add driver ZIP, choose a trusted ZIP such as Gen8 V41, then tap Select. Restart the game.","Turnip"]],
  heat:[["Try Cooler","Draws a smaller picture to reduce work. It may look a little softer.","540p"],["Frame timing","Shows pictures in order so the phone can wait for the screen.","Fifo"],["Game timing","Keep the usual timing. Raising this can speed up the entire game.","Auto"]],
  flicker:[["Compatibility","Tries a different way to move picture data. Restart the game to compare.","Try"],["Brighter highlights","If the picture looks washed out, try switching HDR off.","Off"],["Graphics drivers","Keep a working driver. If the game still draws incorrectly, try the phone driver or a compatible Turnip driver.","Compare"]],
- stuck:[["Folder access","Check that your folder still contains eboot.bin and sce_sys. Choose it again under Options if you moved it.","Check"],["How to run the game","Use the phone driver via Vortek or install a compatible Linux ARM64 driver. Choose a different driver if startup fails.","Auto"],["Game version","Updates can affect compatibility. Some games cannot run yet.","Check"]],
+ stuck:[["Folder access","Check that your folder still contains eboot.bin and sce_sys. Choose it again under Options if you moved it.","Check"],["How to run the game","Try the phone driver first. If it fails, choose a driver for your graphics chip and restart the game.","Auto"],["Game version","Updates can affect compatibility. Some games cannot run yet.","Check"]],
  normal:[["How sound plays","Only change this if sound cuts out or crackles.","SDL"],["Save graphics files for testing","Keeps extra files for developers. Leave it off to save space.","Off"],["Reuse graphics work","Helps reduce stutter when returning to a scene.","On"],["When pictures appear","Shows the latest picture that is ready to display.","Mailbox"]]
 };
 function linkDialog(g=null){
@@ -248,7 +249,7 @@ function action(a){
  const g=state.games.find(x=>x.id===arg);
  switch(key){
  case "plan":case "switch":case "family":changePower(key,arg,a);break;
- case "driverhelp":modal("Choosing a driver",`<div class="list">${info("Start with System","Use the graphics software already on your phone. No download needed.","Any phone")}${info("Snapdragon and Adreno","For the Snapdragon 8s Gen 4, the included Turnip gen8 is an option if System has trouble.","Turnip")}${info("Mali and Immortalis","Some newer Mali chips can also use the included PanVK V4 driver.","PanVK")}</div><p>Only Linux ARM64 (glibc) driver ZIPs fit this release. Android Bionic drivers cannot load. Installing a ZIP adds it to the list. Select it to use it on the next start.</p><div class="actions">${b("drivers","Open drivers","chip","primary")}</div>`);break;
+ case "driverhelp":modal("Choosing a driver",`<div class="list">${info("Start with System","Use the graphics software already on your phone. No download needed.","Any phone")}${info("Snapdragon and Adreno","For the Snapdragon 8s Gen 4, the included Turnip gen8 is an option if System has trouble.","Turnip")}${info("Mali and Immortalis","Some newer Mali chips can also use the included PanVK V4 driver.","PanVK")}</div><p>Tap Add driver ZIP, pick your trusted Turnip ZIP, then tap Select. To change just one game, open Options → Graphics driver on its tile. Restart the game to apply the change.</p><div class="actions">${b("drivers","Open drivers","chip","primary")}</div>`);break;
  case "saves":saves(arg);break;
  case "savelist":savePanel();break;
  case "zipin":zipAction("zipIn");break;
@@ -260,7 +261,7 @@ function action(a){
  case "askrestore":modal("Replace all saved progress?",`<p>This will replace every save slot for ${saveId} in PPSS44. The current progress will be backed up automatically before replacement. Make sure the game is closed.</p><div class="actions">${b("savelist","Cancel","","primary")}${b("restore","Replace saves")}</div>`);break;
  case "restore":zipAction("zipRestore");break;
 
- case "mbtip":modal("Maxiboost ON",`<p>Start with Optimized and Auto. Link the CUSA15000 folder with eboot.bin. The game stays in place.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Driver","If a driver works well, keep it.","Keep")}${info("Phone getting warm?","Switch to the Cooler picture preset and restart the game.","540p")}</div><div class="actions">${b("settings","Settings","tune","primary")}${b("close","Done")}</div>`);break;
+ case "mbtip":modal("Maxiboost ON",`<p>Start with Optimized and Auto. Link the CUSA15000 folder with eboot.bin. The game stays in place.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Sound but no picture?","Stop the game. Open Options → Graphics driver, switch drivers and start again.","Display")}${info("Phone getting warm?","Switch to the Cooler picture preset and restart the game.","540p")}</div><div class="actions">${b("settings","Settings","tune","primary")}${b("close","Done")}</div>`);break;
 
  case "home":case "collection":case "settings":if(key==="settings")section="power";show(key);break;
  case "select":if(index===+arg)action("activate");else choose(+arg);break;

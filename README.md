@@ -34,7 +34,9 @@ The three switches can be changed separately. Choices apply at the next launch. 
 
 **Auto** requests Mailbox timing on Qualcomm Adreno and FIFO on Arm Mali by checking the actual Vulkan vendor. The manual family options restrict this change to that family. Off preserves the configured timing. The engine falls back to supported presentation modes.
 
-Under **Graphics → Install or choose a driver**, choose the phone driver via Vortek, a bundled option or a trusted compatible Turnip ZIP. Select the driver after installation. Six bundled Linux ARM64 packages include Turnip gen8 and PanVK V4. A driver’s name or version alone cannot establish compatibility. This build requires glibc drivers and rejects Android Bionic ZIPs. Turnip Gen8 V41 and Maxiboost ON gameplay have not been verified on a phone. PS5 and frame generation are outside this build.
+If you hear game audio and see a moving FPS counter over a black screen, the game may be running without a visible picture. Stop the game, open **Options → Graphics driver** on its tile, then choose **Use phone driver via Vortek** or **Add driver ZIP → Select**. Start the game again. A game-specific choice takes priority over the global driver. This does not require reimporting the game.
+
+Under **Graphics → Install or choose a driver**, choose the phone driver via Vortek, a bundled option or a trusted compatible Turnip ZIP. Select the driver after installation. Six bundled Linux ARM64 packages include Turnip gen8 and PanVK V4. A driver’s name or version alone cannot establish compatibility. Linux ARM64 (glibc) drivers load directly. On Adreno, experimental Android Turnip (Bionic) support uses the Vortek bridge and AdrenoTools. The installer checks the package format. Only install drivers you trust since they run native code. The local installer test accepted Turnip Gen8 V41. Loading it on a physical GPU and Maxiboost ON gameplay remain unverified. PS5 and frame generation are outside this build.
 
 ## Build and verify
 

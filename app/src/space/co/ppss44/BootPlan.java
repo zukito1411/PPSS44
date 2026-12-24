@@ -10,7 +10,10 @@ public final class BootPlan {
         // uses the shipped Vortek transport to reach it across the ABI boundary.
         if ("system".equals(id) || "system-vortek".equals(id)) return "system-vortek";
         if (linux == null) throw new IllegalStateException("Selected graphics driver is not installed");
-        if (!linux) throw new IllegalArgumentException("Choose System or a Linux ARM64 graphics driver.");
+        if (!linux) {
+            if (!id.matches("turnip-[0-9a-f]{16}")) throw new IllegalArgumentException("Unsupported Android driver");
+            return "system-vortek"; // Vulkan runs on Android with the selected library, never inside glibc.
+        }
         return id;
     }
 }

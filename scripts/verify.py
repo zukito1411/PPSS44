@@ -82,10 +82,12 @@ def verify(path):
         for cls in ("com/bachatas4/android/DeckActivity", "com/bachatas4/android/GameBoot",
                     "com/bachatas4/android/service/EmulationService", "space/co/ppss44/BootPlan",
                     "space/co/ppss44/PowerPlan", "space/co/ppss44/PhoneTuning",
+                    "com/bachatas4/android/runtime/vortek/AndroidTurnip",
                     "com/bachatas4/android/runtime/process/RuntimeProcessLauncher"):
             check(any(("L" + cls + ";").encode() in blob for blob in dex), cls)
         check(any(CLIENT.encode() in blob for blob in dex), "Vortek server expects a different client")
-        for name in ("bachata_vortek_server", "winlator"):
+        check(b"turnip_unavailable" in apk.read("lib/arm64-v8a/libbachata_vortek_server.so"), "Android Turnip loader")
+        for name in ("bachata_vortek_server", "winlator", "hook_impl", "main_hook"):
             arm64(apk.read("lib/arm64-v8a/lib" + name + ".so"), name)
         release_catalog.verify(apk, handheld=True)
         runtime(apk.read("assets/runtime/manifest.json"), apk.read("assets/runtime/runtime.zip"),
