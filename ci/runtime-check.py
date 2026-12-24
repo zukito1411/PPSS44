@@ -29,19 +29,26 @@ with download("v41.zip","https://github.com/StevenMXZ/Adreno-Tools-Drivers/relea
 with download("android.apk","https://github.com/JICA98/Bachata-S4/releases/download/v0.2.8/bachatas4-0.2.8-release.apk",
               "484c11d66e236a62b2e88e9c6013bd4eaa50dcf1793ad62594aad9bfadab3b9f") as apk:
     print("NATIVE",json.loads(apk.read("assets/runtime/native-runtime.json")))
+    subprocess.run(["python3","-m","pip","install","-q","androguard==4.1.3"],check=True)
+    from loguru import logger
+    logger.remove()
+    from androguard.core.dex import DEX
     for n in apk.namelist():
-        if n.endswith(".dex") and n.startswith("classes"):
-            keys=set(re.findall(rb'[\x20-\x7e]{4,140}',apk.read(n)))
-            for k in sorted(keys):
-                if re.search(rb'bionic|BACHATA_VULKAN|bachata_native|BACHATA/|linker64|^--bachata|^--native|BACHATA_NATIVE|NativeRuntime|[aA]drenotools', k):
-                    print('API',k.decode())
-        if n.endswith(("native_runtime.so","custom_vulkan.so")):
-            blob=apk.read(n)
-            Path("native.so").write_bytes(blob)
-            info=subprocess.check_output(["readelf","-hW","-lW","--dyn-syms","native.so"],text=True)
-            for l in info.splitlines():
-                if re.search(r'Entry point|interpreter|Java_|JNI_OnLoad|bachata|^.*\bmain$',l):
-                    print("SYM",l[:300])
-            for line in sorted(set(re.findall(rb'[\x20-\x7e]{4,180}',blob))):
-                if re.search(rb'BACHATA/|BACHATA_NATIVE|adrenotools|libbachata|DRIVER_DIR|^.*HELLO |^.*READY |^.*SURFACE |^.*FRAME |bachata-socket|BACHATA_VULKAN_LOAD|^.*VK_DRIVER|^[^ ]*bionic.*[.](so|txt)|^.*[Bb]achata.*[Bb]ionic|^.*[Bb]achata.*[Vv]ulkan.* ',line):
-                    print("IPC",line.decode())
+        if not (n.startswith("classes") and n.endswith(".dex")):continue
+        d=DEX(apk.read(n))
+        for m in d.get_encoded_methods():
+            c=m.get_class_name()
+            if "NativeRuntime" in c or "NativeRuntime" in m.get_descriptor():
+                print("ABI",c,m.get_name(),m.get_descriptor())
+            if not m.get_code():continue
+            code=[(i.get_name(),i.get_output()) for i in m.get_instructions()]
+            matches=[idx for idx,(op,t) in enumerate(code) if re.search(r'NativeRuntimeBridge;->run|--bachata-contract|--bachata-game-files|BACHATA_VULKAN_LOAD_MECHANISM|BACHATA/1 HELLO version=|BACHATA_VULKAN_TMPDIR|libbachata_native_runtime\.so|^.*"BACHATA_VULKAN_DRIVER_DIR"|^.*"--override-root"',t)]
+            if not matches: continue
+            print("FUNC",c,m.get_name(),m.get_descriptor())
+            for idx,(op,t) in enumerate(code):
+                if op.startswith("const-string") or any(abs(idx-j)<(27 if "NativeRuntimeBridge;->run" in code[j][1] else 9) for j in matches):
+                    if len(t)<220:print("ARG",idx,op,t)
+    blob=apk.read("lib/arm64-v8a/libbachata_native_runtime.so")
+    for line in sorted(set(re.findall(rb'[\x20-\x7e]{4,180}',blob))):
+        if re.search(rb'contract|^BACHATA/|^--(bachata|override)|^.*game.files.*[.](json|toml)|^.*[Bb]achata.*[Dd]river|^.*[Bb]achata.*[Rr]oot|^[a-z]+-[a-z0-9]{2,8}-v[0-9]$',line):
+            print("IPC",line.decode())
