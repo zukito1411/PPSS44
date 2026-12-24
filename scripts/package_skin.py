@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
 CATALOGS = {"runtime-settings/shadps4.json": 95, "runtime-settings/ps5.json": 19}
+HOME = ("index.html", "home.css", "home.js", "logo.png")
 SHELL = {"AndroidManifest.xml", "resources.arsc", "classes.dex"}
 NOTICE = "assets/licenses/PPSS44/"
 
@@ -50,7 +51,7 @@ def check_roundtrip(before, after):
     print(f"Verified {len(paths)} round-tripped Android classes")
 
 
-def package(source, shell, wave, dest):
+def package(source, shell, presentation, dest):
     with ZipFile(source) as base, ZipFile(shell) as ui, ZipFile(dest, "w") as out:
         for z in (base, ui):
             for entry in z.infolist():
@@ -66,7 +67,9 @@ def package(source, shell, wave, dest):
                 info.compress_type = entry.compress_type
                 with z.open(entry) as src, out.open(info, "w") as dst:
                     shutil.copyfileobj(src, dst, 1024 * 1024)
-        out.write(wave, "classes2.dex", compress_type=ZIP_STORED)
+        for name in HOME:
+            out.write(Path("app/assets", name), "assets/ppss44/" + name, compress_type=ZIP_DEFLATED)
+        out.write(presentation, "classes2.dex", compress_type=ZIP_STORED)
         out.write("presentation/NOTICE.txt", NOTICE + "NOTICE.txt", compress_type=ZIP_DEFLATED)
         out.write("COPYING", NOTICE + "COPYING", compress_type=ZIP_DEFLATED)
 

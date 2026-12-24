@@ -21,6 +21,10 @@ def identity(root, number):
     # Java class names, actions and JNI symbols stay in their original namespaces.
     manifest.write_text(replace(manifest.read_text(), "com.bachatas4.android.github",
                                 "space.co.ppss44.integrated", 6))
+    manifest.write_text(replace(manifest.read_text(), "    <application ", """    <queries>
+        <package android:name="com.bachatas4.android.github"/>
+    </queries>
+    <application """))
     strings = root / "res/values/strings.xml"
     strings.write_text(replace(strings.read_text(), '>BachataS4</string>', '>PPSS44</string>'))
     style = root / "res/values/styles.xml"
@@ -106,8 +110,26 @@ def dashboard(smali):
     path.write_text(replace(path.read_text(), marker, draw + marker))
 
 
+def home(smali):
+    # th is the content lambda registered for the single "home" destination.
+    # Its locals already hold the real nav controller, view models and import picker.
+    route = smali / "th.smali"
+    route.write_text(replace(route.read_text(),
+        "invoke-static/range {v0 .. v10}, Lf60;->c(Le82;Lzv1;Lut3;Ls51;Lt54;ZZLze4;Lkr0;Lv91;I)V",
+        "invoke-static {v0, v1, v2, v3, v9}, LPpsDeck;->show(Le82;Lzv1;Lut3;Ls51;Lv91;)V"))
+    # Only consume keys if the new home view is actually focused.
+    main = smali / "com/bachatas4/android/MainActivity.smali"
+    original = "    invoke-static {p1}, Lc91;->e(Landroid/view/KeyEvent;)Z"
+    main.write_text(replace(main.read_text(), original, """    invoke-static {p0, p1}, LPpsDeck;->key(Landroid/app/Activity;Landroid/view/KeyEvent;)Z
+    move-result v0
+    if-nez v0, :cond_1
+
+""" + original))
+
+
 if __name__ == "__main__":
     root = Path(sys.argv[1])
     identity(root, int(sys.argv[2]))
     text_labels(root / "smali")
     dashboard(root / "smali")
+    home(root / "smali")

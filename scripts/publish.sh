@@ -68,13 +68,13 @@ grep -F "Signer #1 certificate SHA-256 digest: $cert" "$work/result"
 python3 scripts/verify.py "dist/$apk"
 (cd dist && sha256sum "$apk" > SHA256SUMS && sha256sum -c SHA256SUMS)
 cat > "$work/notes" <<NOTES
-This independent PPSS44 build uses the complete [Bachata S4 v0.2.8 GitHub edition](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8) with a PPSS44 dashboard theme, logo and simpler English settings descriptions. Requires ARM64 Android 12 or later.
+This independent PPSS44 build uses the complete [Bachata S4 v0.2.8 GitHub edition](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8) with the original PPSS44 wave home screen, square cover tiles, enlarged selection, Start strip and simpler English settings descriptions. Requires ARM64 Android 12 or later.
 
 **Before updating an older PPSS44 installation**, export important saves and keep your settings backups. You may need to select existing game folders and drivers again. PPSS44-only shortcuts, presets and the extra V41 package are no longer bundled.
 
-Follow setup, then use **Add a game** to select your own game folder or PKG. Open **Settings → Drivers** to select a graphics driver. Installing a ZIP and selecting it are separate steps. Use a game's settings to customize it individually.
+Follow setup, then use **Add a game** to select your own game folder or PKG. Open **Settings → Graphics drivers** to select a graphics driver. Installing a ZIP and selecting it are separate steps. Use a game's settings to customize it individually.
 
-The emulator, game library, profiles, frame generation, patches, saves and launches use Bachata's original implementation. Device and edition limits still apply. Online features that require the official app signature may be unavailable.
+**PS4 launch issue** — The local engine can stop with “host identity check failed”. You can choose **Options → Launch options → Bachata S4** on a PPSS44 tile. Install the [official GitHub edition](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8) and add that game there first. Then pick **Start and remember**. This sends only the game ID. Drivers, settings and saves stay separate.
 
 [PPSS44 changes and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Bachata S4](https://github.com/JICA98/Bachata-S4/tree/v0.2.8) · [PS4 core](https://github.com/zenithblue-oss/shadps4-arm64) · [PS5 core](https://github.com/JICA98/bachata-s5-core)
 

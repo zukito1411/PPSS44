@@ -134,3 +134,7 @@ html,body{overscroll-behavior:none} #rail{touch-action:pan-y}
 .cover .mb{font-size:1.65rem}
 @media(max-aspect-ratio:16/10){footer .row{gap:.75em}footer{font-size:.84rem}.sheet{width:82vw}}
 
+.pane>.list{overflow:auto;padding:.25em .35em;min-height:0}
+.sheet .actions{margin:.85em 0 .4em}
+.sheet h2{overflow-wrap:anywhere}
+#rail .tile,.game{touch-action:manipulation}

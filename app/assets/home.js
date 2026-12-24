@@ -28,17 +28,23 @@ const esc=s=>String(s).replace(/[<>&"']/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"
 const b=(act,label,ic="",kind="")=>`<button class="button ${kind}" data-action="${act}">${ic?icon(ic):""}${esc(label)}</button>`;
 const row=(act,label,desc,ic="go",sel=false)=>`<button class="listItem ${sel?"selected":""}" data-action="${act}"><div><b>${esc(label)}</b>${desc?`<small>${esc(desc)}</small>`:""}</div>${icon(ic)}</button>`;
 const info=(a,d,v)=>`<div class="listItem"><div><b>${esc(a)}</b><small>${esc(d)}</small></div><strong>${esc(v)}</strong></div>`;
-function send(cmd,data=""){
- if(!window.Deck){if(cmd==="zipList")window.receive("backups",JSON.stringify({id:data.id,items:[]}));else toast("Use this feature in the Android app.");return;}
- window.Deck.send(cmd,typeof data==="string"?data:JSON.stringify(data));
+function send(cmd,id=""){
+ if(window.Deck)window.Deck.send(cmd,id);
+ else toast("Open PPSS44 on Android to use this option.");
 }
-let state={hiddenIds:[],games:[],mode:"balanced",still:matchMedia("(prefers-reduced-motion:reduce)").matches,clock24:false};
-try{Object.assign(state,JSON.parse(localStorage.getItem("ppss44")||"{}"));}catch(_){}
-let linkedId="";
-let page="home",section="engine",index=0,editing="",art="",activeId="",returnFocus=null,toastTimer,scrollTarget=0;
-function persist(){
- try{localStorage.setItem("ppss44",JSON.stringify(state));return true;}
- catch(e){toast("Local storage is full. Try without cover art.");return false;}
+const state={games:[],still:matchMedia("(prefers-reduced-motion:reduce)").matches,clock24:false};
+let page="home",index=0,returnFocus=null,toastTimer,scrollTarget=0;
+function pref(name,value){
+ try{
+  if(value===undefined)return localStorage.getItem("ppss44.deck."+name);
+  localStorage.setItem("ppss44.deck."+name,value);
+ }catch(_){}
+}
+function engine(g){return g.platform==="PS4"?pref("engine."+g.id):"local";}
+function summary(g){
+ if(!g.installed)return "View details";
+ if(engine(g)==="official")return "Bachata S4";
+ return g.linked?"Play from folder":"Ready to play";
 }
 function toast(s){clearTimeout(toastTimer);$("#toast").textContent=s;$("#toast").classList.add("on");toastTimer=setTimeout(()=>$("#toast").classList.remove("on"),4100);}
 function clock(){$("time").textContent=new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",hour12:!state.clock24});}
@@ -47,23 +53,24 @@ function backdrop(){
  let seed=337;function rnd(){seed=seed*16807%2147483647;return seed/2147483647;}
  $("#dust").innerHTML=Array.from({length:55},()=>`<circle cx="${rnd()*1600}" cy="${rnd()*760}" r="${.5+rnd()*2.3}" opacity="${.12+rnd()*.42}"/>`).join("");
 }
+function updateBack(){window.Deck?.handleBack?.(page!=="home"||!$("#overlay").hidden);}
 function modal(title,html){
  if($("#overlay").hidden)returnFocus=document.activeElement;
- $("#overlay").hidden=false;
+ $("#overlay").hidden=false;updateBack();
  $("#overlay").innerHTML=`<section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="between"><h2>${esc(title)}</h2><button class="close" aria-label="Close" data-action="close">${icon("x")}</button></div>${html}</section>`;
  focusEl($("#overlay button.primary")||$("#overlay .listItem[data-action]")||$("#overlay .button")||$(".close"));
 }
 function closeModal(){
- $("#overlay").hidden=true;$("#overlay").innerHTML="";
+ $("#overlay").hidden=true;$("#overlay").innerHTML="";updateBack();
  if(returnFocus?.isConnected)focusEl(returnFocus);returnFocus=null;
 }
 function focusEl(el){if(el){el.focus({preventScroll:true});if(!el.classList.contains("tile"))el.scrollIntoView({block:"nearest",inline:"nearest"});}}
 function titles(){
- return [...state.games.map(g=>({game:g,label:g.title,act:"play-"+g.id,sub:g.id+"   ·   "+(g.missing?"Folder unavailable · Check Options":g.linked?"Play from folder":"Ready to play"),color:g.id==="CUSA15000"&&!g.art?"maxi":color(g.id),caption:"Start"})),
+ return [...state.games.map(g=>({game:g,label:g.title,act:"play-"+g.id,sub:g.platform+"   ·   "+g.id+"   ·   "+summary(g),color:g.id==="CUSA15000"&&!g.art?"maxi":color(g.id),caption:"Start"})),
  {label:state.games.length?"Manage games":"Add a game",act:"sources",sub:"Play from an existing game folder or import a copy.",ic:state.games.length?"pad":"plus",color:"blue",caption:"Add"},
 
  {label:"Quick settings",act:"settings",sub:"Manage graphics drivers, performance and controls.",ic:"settings",color:"purple",caption:"Settings"},
- {label:"Game library",act:"collection",sub:"Browse your games and manage shortcuts.",ic:"library",color:"indigo",caption:"Library"},
+ {label:"Game library",act:"collection",sub:"Browse your games and open game options.",ic:"library",color:"indigo",caption:"Library"},
  {label:"Getting started",act:"guide",sub:"Learn how to play and what each setting does.",ic:"help",color:"coral",caption:"Help"}];
 }
 const color=id=>["indigo","teal","coral","purple","ink","blue"][Number(id.slice(-3))%6];
@@ -73,25 +80,26 @@ const renderArt=(g,picture)=>picture&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$
 const footerButton=(act,label,ic)=>`<button data-action="${act}">${icon(ic)}${label}</button>`;
 function footer(){
  let home=page==="home",game=home&&titles()[index]?.game;
- $("footer").innerHTML=`<div class="row">${home?footerButton("activate","Select","dot"):footerButton("back","Back","back")}${game?footerButton("saves-"+game.id,"Save Data","save")+footerButton("game-"+game.id,"Options","menu"):footerButton(home?"sources":"guide",home?"Add game":"Help",home?"plus":"help")}</div><button data-action="settings" class="tag">${icon("chip")}PS4 &nbsp;·&nbsp; Settings</button>`;
+ $("footer").innerHTML=`<div class="row">${home?footerButton("activate","Select","dot"):footerButton("back","Back","back")}${game?footerButton("saves-"+game.id,"Save Data","save")+footerButton("game-"+game.id,"Options","menu"):footerButton(home?"sources":"guide",home?"Add game":"Help",home?"plus":"help")}</div><button data-action="settings" class="tag">${icon("chip")}${game?game.platform:"PPSS44"} &nbsp;·&nbsp; Settings</button>`;
 }
 function homeScreen(){
  const list=titles();index=Math.max(0,Math.min(index,list.length-1));
- $("main").innerHTML=`<div id="rail">${list.map((t,i)=>`<button class="tile ${t.color}" data-action="select-${i}" aria-label="${esc(t.label)}" tabindex="-1">${t.game?artFor(t.game):icon(t.ic)}<span class="caption"></span></button>`).join("")}</div><section class="detail"></section>`;
+ $("main").innerHTML=`<div id="rail">${list.map((t,i)=>`<button class="tile ${t.color}" data-game="${t.game?.id||''}" data-action="select-${i}" aria-label="${esc(t.label)}" tabindex="-1">${t.game?artFor(t.game):icon(t.ic)}<span class="caption"></span></button>`).join("")}</div><section class="detail"></section>`;
  let start=0;
  $("#rail").addEventListener("touchstart",e=>start=e.touches[0].clientX,{passive:true});
- $("#rail").addEventListener("touchend",e=>{let delta=e.changedTouches[0].clientX-start;if(Math.abs(delta)>30)choose(index+(delta<0?1:-1));},{passive:true});
+ $("#rail").addEventListener("touchend",e=>{let delta=e.changedTouches[0].clientX-start;if(Math.abs(delta)>30){if(e.cancelable)e.preventDefault();choose(index+(delta<0?1:-1));}},{passive:false});
  $("#rail").addEventListener("wheel",e=>{if(Date.now()<scrollTarget)return;scrollTarget=Date.now()+180;choose(index+(e.deltaY+e.deltaX>0?1:-1));});
  choose(index,true);
 }
 function choose(n,instant=false){
  const list=titles();index=Math.min(list.length-1,Math.max(0,n));
  const card=list[index];
+ if(state.games.length)pref("selection",card.act);
  $$(".tile").forEach((x,i)=>{
    const yes=i===index;
    x.classList.toggle("chosen",yes);x.tabIndex=yes?0:-1;
    x.setAttribute("aria-pressed",String(yes));
-   x.querySelector(".caption").innerHTML=yes?(icon("start")+(list[i].game?"Start":"Open")):(list[i].game?"":list[i].caption);
+   x.querySelector(".caption").innerHTML=yes?(icon("start")+(list[i].game?.installed?"Start":"Open")):(list[i].game?"":list[i].caption);
  });
  const rail=$("#rail"),current=$(".chosen");
  const tile=Math.min(innerHeight*.285,innerWidth*.15),gap=parseFloat(getComputedStyle(rail).getPropertyValue("gap"))||0;
@@ -103,206 +111,127 @@ function choose(n,instant=false){
  footer();
 }
 function collection(){
- $("main").innerHTML=`<section class="pane"><div class="between"><h2>Game library</h2><div class="actions">${b("link","Play from folder","folder","primary")}${b("sources","More options","menu")}</div></div>
- ${state.games.length?`<div class="shelf">${state.games.map(g=>`<button data-action="game-${g.id}" class="game"><div class="cover ${g.id==="CUSA15000"&&!g.art?"maxi":color(g.id)}">${artFor(g)}</div><span>${esc(g.title)}</span><small>${g.id}</small></button>`).join("")}</div>`:`<div class="list">${row("sources","Add your first game","Pick a game folder or import a copy.","plus")}${row("guide","How to get started","Add games and adjust settings.","help")}</div>`}</section>`;
+ $("main").innerHTML=`<section class="pane"><div class="between"><h2>Game library</h2><div class="actions">${b("add","Add a game","plus","primary")}${b("sources","More options","menu")}</div></div>
+ ${state.games.length?`<div class="shelf">${state.games.map(g=>`<button data-action="game-${g.id}" class="game"><div data-game="${g.id}" class="cover ${g.id==="CUSA15000"&&!g.art?"maxi":color(g.id)}">${artFor(g)}</div><span>${esc(g.title)}</span><small>${g.id}</small></button>`).join("")}</div>`:`<div class="list">${row("sources","Add your first game","Pick a game folder or import a copy.","plus")}${row("guide","How to get started","Add games and adjust settings.","help")}</div>`}</section>`;
  focusEl($(".game")||$("main .primary"));footer();
 }
 function show(next){
- closeModal();page=next;document.body.classList.toggle("sub",page!=="home");document.body.classList.toggle("still",state.still);
+ page=next;closeModal();document.body.classList.toggle("sub",page!=="home");document.body.classList.toggle("still",state.still);
  $("#nav").innerHTML=[["home","Home","home"],["collection","Library","library"],["settings","Settings","settings"]].map(([id,label,ic])=>`<button data-action="${id}" class="${id===page?"active":""}">${icon(ic)}${label}</button>`).join("");
  if(page==="home")homeScreen();else if(page==="collection")collection();else settings();
 }
 function settings(){
- $("main").innerHTML=`<section class="pane"><div class="split"><div class="side">${[["engine","Emulator","pad"],["presets","Play style","tune"],["explain","Game help","help"],["look","Home screen","display"]].map(([act,title,ic])=>`<button class="navItem ${act===section?"here":""}" data-action="tab-${act}">${icon(ic)}${title}</button>`).join("")}</div><div class="right"></div></div></section>`;
- drawRight();focusEl($(".navItem.here"));footer();
+ $("main").innerHTML=`<section class="pane"><h2>Quick settings</h2><div class="list">
+ ${row("native","All settings","Performance, controls, display, themes and more.","tune")}
+ ${row("drivers","Graphics drivers","Install a ZIP or select a driver for this device.","chip")}
+ ${row("downloads","Downloads","View transfers and installation progress.","arrow")}
+ ${row("compatibility","Compatibility","Browse game reports and recommended setups.","pad")}
+ ${row("profile","Profile","View your activity and trophies.","home")}
+ ${row("friends","Friends","Open your friends list.","pad")}
+ ${row("allTrophies","Trophies","See trophy progress across games.","check")}
+ ${row("allPatches","Patches","Browse the full patch list.","tune")}
+ ${row("notifications","Notifications","See recent updates.","menu")}
+ ${row("guide","Getting started","Controls, folders and launch options.","help")}
+ </div></section>`;
+ focusEl($("main .listItem"));footer();
 }
-function drawRight(){
- let p=profiles[state.mode],body="";
- if(section==="presets"){
-  body=`<h2>Play style</h2><p>Tap a preset to change global graphics and audio settings. Game overrides take priority.</p><div class="list">${Object.entries(profiles).map(([id,v])=>row("mode-"+id,v.label,v.desc,"go")).join("")}</div><div class="actions">${b("details","Preview "+p.label)}${b("defaults","Reset preset values")}</div>`;
- }else if(section==="explain"){
-  body=`<h2>Game help</h2><p>Auto lets the emulator choose. Use main setting follows the choice you made for all games.</p><div class="list">${row("help-heat","My phone gets hot","Reduce the work needed to draw each frame")}${row("help-flicker","The picture looks wrong","Fix flickering, missing objects or strange colors")}${row("help-stuck","A game won’t start","Check the folder, then try a different way to run it")}${row("help-normal","What can I leave alone?","Sound, smoothness and graphics storage")}</div>`;
- }else if(section==="look"){
-  body=`<h2>Home screen</h2><p>These changes take effect here immediately.</p><div class="list">${row("motion","Moving background",state.still?"Off":"On",state.still?"go":"check",!state.still)}${row("time","24-hour clock",state.clock24?"On":"Off",state.clock24?"check":"go",state.clock24)}${row("controls","Touch and controller","Show controls","pad")}</div>`;
- }else{
-  body=`<h2>Emulator</h2><p>Global settings · Bachata S4 0.2.8</p><div class="list">${row("advanced","PS4 settings","Graphics, performance, audio, controls and configuration files.","settings")}${row("drivers","Graphics drivers","System, Vortek, Turnip, PanVK or a compatible driver ZIP.","chip")}${row("sources","Manage games","Link a game folder or import a copy.","pad")}${row("about","About PPSS44","Version 0.2","help")}</div>`;
- }
- $(".right").innerHTML=body;
+function launchChoice(g){
+ modal("Start "+g.title,`<p>Choose where to run this game. Change this later in Options.</p><div class="list">
+ ${row("local-"+g.id,"PPSS44","Use the games, drivers and saves in this app.","start",engine(g)==="local")}
+ ${row("prepare-"+g.id,"Bachata S4 · GitHub edition","Use the signed app if PPSS44 shows “host identity check failed”.","pad",engine(g)==="official")}
+ </div>`);
 }
-
-const help={
- heat:[["Try Cooler","Draws a smaller picture to reduce work. It may look a little softer.","540p"],["Frame timing","Shows pictures in order so the phone can wait for the screen.","Fifo"],["Game timing","Keep the usual timing. Raising this can speed up the entire game.","Auto"]],
- flicker:[["Compatibility","Tries a different way to move picture data. Restart the game to compare.","Try"],["Brighter highlights","If the picture looks washed out, try switching HDR off.","Off"],["Graphics drivers","Keep a working driver. If the game still draws incorrectly, try the phone driver or a compatible Turnip driver.","Compare"]],
- stuck:[["Folder access","Check that your folder still contains eboot.bin and sce_sys. Choose it again under Options if you moved it.","Check"],["How to run the game","System and Android drivers use Native Bionic. Linux drivers and Vortek use glibc. Choose another driver if the game fails to start.","Auto"],["Game version","Updates can affect compatibility. Some games cannot run yet.","Check"]],
- normal:[["How sound plays","Only change this if sound cuts out or crackles.","SDL"],["Save graphics files for testing","Keeps extra files for developers. Leave it off to save space.","Off"],["Reuse graphics work","Helps reduce stutter when returning to a scene.","On"],["When pictures appear","Shows the latest picture that is ready to display.","Mailbox"]]
-};
-function linkDialog(g=null){
- editing=g?.id||"";art=g?.art||"";
- modal(g?"Edit shortcut":"Add a game",`<p>${g?"Only the home shortcut will change.":"For a hidden game, pick its folder or enter its ID. Use Play from folder to add a new game."}</p>
- <div class="actions">${b("folder","Choose game folder","folder")}${b("cover",art?"Change cover":"Add cover","eye")}</div>
- <div class="fields"><div><label for="name">Game title</label><input id="name" placeholder="Optional" autocomplete="off" maxlength="64" value="${esc(g?.title||"")}"></div><div><label for="gid">Game ID</label><input id="gid" maxlength="9" placeholder="CUSA00000" spellcheck="false" autocapitalize="characters" value="${esc(g?.id||"")}"></div></div>
- <div class="actions">${b("pin",g?"Save changes":"Pin to Home","check","primary")}${g?b("remove","Unpin"):b("library","Manage games","pad")}</div>`);
- if(!g)focusEl($('[data-action="folder"]'));
+function officialSetup(g){
+ modal("Play in Bachata S4",`<p>Add ${esc(g.title)} (${g.id}) in the official GitHub app first. It uses its own drivers, settings and saves. Only the game ID is sent when you start it.</p>
+ <div class="list">${row("officialHome","Open Bachata S4","Add the same game or manage its settings there.","library")}
+ ${row("official-"+g.id,"Start and remember","Open this game there from now on.","start")}
+ ${row("release","Get the GitHub edition","Open the v0.2.8 release page.","arrow")}</div>`);
 }
-function pin(){
- const id=$("#gid").value.trim().toUpperCase(),title=$("#name").value.trim()||id;
- if(!/^[A-Z]{4}[0-9]{5}$/.test(id)){toast("Use four letters and five digits, like CUSA00000.");$("#gid").focus();return;}
- if(id!==editing&&state.games.some(g=>g.id===id)){toast("This game is already pinned.");return;}
- let before=state.games;
- state.hiddenIds=state.hiddenIds.filter(k=>k!==id);
- state.games=[{id,title,art},...before.filter(g=>g.id!==editing)];
- if(!persist()){state.games=before;return;}
- index=0;show("home");
+function gameOptions(g){
+ let id=g.id;
+ modal(g.title,`<p>${g.platform} · ${id} · ${summary(g)}</p><div class="actions">
+ ${b("play-"+id,g.installed?"Start":"Open","start","primary")}
+ ${g.platform==="PS4"&&g.installed?b("engine-"+id,"Launch options","pad"):""}
+ ${b("details-"+id,"Game details","menu")}
+ ${b("gamesettings-"+id,"Game settings","settings")}
+ ${b("saves-"+id,"Save Data","save")}
+ ${b("patches-"+id,"Patches","tune")}
+ ${b("trophies-"+id,"Trophies","dot")}</div>
+ ${engine(g)==="official"?"<p>These settings and saves belong to PPSS44. Manage the other copy in Bachata S4.</p>":""}`);
 }
-function cover(data){
- if(!$("#gid"))return;
- if(!data.startsWith("iVBORw0K")&&!data.startsWith("/9j/")){toast("Use a PNG or JPEG cover.");return;}
- let pic=new Image(),target=$("#gid");
- pic.onload=()=>{
-   if(target!==$("#gid"))return;
-   let canvas=document.createElement("canvas"),n=Math.min(pic.width,pic.height);
-   canvas.width=canvas.height=320;
-   canvas.getContext("2d").drawImage(pic,(pic.width-n)/2,(pic.height-n)/2,n,n,0,0,320,320);
-   art=canvas.toDataURL("image/jpeg",.84);
-   $('[data-action="cover"]').textContent="Cover added";
- };
- pic.onerror=()=>toast("Couldn’t read the cover. You can still pin the game.");
- pic.src="data:image/"+(data.startsWith("/9j/")?"jpeg":"png")+";base64,"+data;
-}
-function guide(){
- modal("Getting started",`<div class="list">${row("link","1. Play from folder","Choose the game folder containing eboot.bin, such as PS4/CUSA15000. The game stays there.","folder")}${row("sources","2. Start your game","Tap its tile on Home. Complete setup on the first run. To use a copy instead, pick Import a copy.","pad")}${row("settings","3. Set up graphics","Select a driver or use the system default. Open Game settings to override global settings.","settings")}${row("controls","Controls","Touch, D-pad and buttons.","pad")}</div>`);
-}
-let saveId="",savedList=[],saveIndex=0;
-function saves(id){
-  saveId=id; savedList=[];
-  modal("Save Data",`<p>Checking backups for ${esc(id)}…</p>`);
-  send("zipList",{id});
-}
-function savePanel(){
- const g=state.games.find(it=>it.id===saveId);
- if(!g)return;
- const act=b("capture","Back up game","save","primary");
- modal("Save Data  ·  "+saveId,`<p>${esc(g.title)}. Save in the game once, then close it. Import a ZIP and tap the backup to restore it.</p>
- <div class="actions">${b("zipin","Import ZIP","folder","primary")}${act}</div>
- <div class="list">${savedList.length?savedList.map((f,i)=>row("copy-"+i,new Date(Number(f.name.split("-")[0])).toLocaleString(),((f.bytes/1048576).toFixed(2))+" MB  ·  "+(f.name.endsWith("-id.zip")?"Game ID matched":"ID unconfirmed")+"  ·  Export ZIP","save")).join(""):info("No copies yet","Choose a ZIP from your phone. Originals stay in place.","")}</div>
- <small>Export important backups before uninstalling PPSS44.</small>`);
-}
-function zipAction(command){
- const f=savedList[saveIndex];
- send(command,{id:saveId,name:f?.name||""});
-}
-function backupOptions(i){
- saveIndex=i;
- let f=savedList[i];if(!f)return;
- const verified=f.name.endsWith("-id.zip");
- modal("Backup  ·  "+saveId,`<p>${esc(new Date(Number(f.name.split("-")[0])).toLocaleString())} · ${(f.bytes/1048576).toFixed(2)} MB</p>
- <p>${verified?"The ZIP references this game. Only the game can confirm that the progress loads.":"No matching game ID found. Treat this as an unverified copy."}</p>
- <div class="actions">${b("zipout","Export ZIP","save","primary")}${verified?b("askrestore","Restore","check"):""}${b("askremove","Remove copy")}</div>
- <div class="actions">${b("savelist","All backups","back")}</div>`);
-}
-
 function action(a){
  if(!a)return;
- const [key,...rest]=a.split("-"),arg=rest.join("-");
- const g=state.games.find(x=>x.id===arg);
+ const [key,arg]=a.split("-"),g=state.games.find(game=>game.id===arg);
  switch(key){
- case "saves":saves(arg);break;
- case "savelist":savePanel();break;
- case "zipin":zipAction("zipIn");break;
- case "zipout":zipAction("zipOut");break;
- case "capture":zipAction("zipSnapshot");break;
- case "copy":backupOptions(+arg);break;
- case "askremove":modal("Remove this copy?",`<p>Only the backup stored in PPSS44 will be deleted. The original ZIP and the game’s live save stay in place.</p><div class="actions">${b("savelist","Cancel","","primary")}${b("zap","Remove copy")}</div>`);break;
- case "zap":zipAction("zipRemove");break;
- case "askrestore":modal("Replace all saved progress?",`<p>This will replace every save slot for ${saveId} in PPSS44. The current progress will be backed up automatically before replacement. Make sure the game is closed.</p><div class="actions">${b("savelist","Cancel","","primary")}${b("restore","Replace saves")}</div>`);break;
- case "restore":zipAction("zipRestore");break;
-
- case "mbtip":modal("Maxiboost ON",`<p>Start with Balanced. Change one setting at a time and compare the same fight.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Driver","If a driver works well, keep it.","Keep")}${info("Phone getting warm?","Switch to the Cooler play style and restart the game.","540p")}</div><div class="actions">${b("settings","Settings","tune","primary")}${b("close","Done")}</div>`);break;
-
- case "home":case "collection":case "settings":if(key==="settings")section="engine";show(key);break;
+ case "home":case "collection":case "settings":show(key);break;
  case "select":if(index===+arg)action("activate");else choose(+arg);break;
  case "activate":action(titles()[index].act);break;
- case "tab":section=arg;show("settings");break;
- case "mode":state.mode=arg;persist();drawRight();footer();focusEl($('[data-action="mode-'+arg+'"]'));action("apply");break;
- case "defaults":modal("Reset preset values?",`<p>This clears global resolution, fullscreen, frame timing, shader, buffer, direct memory and audio backend choices. Your driver, game profiles and saves stay in place.</p><div class="actions">${b("close","Cancel")}${b("reset","Reset values","check","primary")}</div>`);break;
- case "reset":closeModal();send("apply",{schemaVersion:1,values:{}});break;
- case "apply":send("apply",makeProfile(state.mode));break;
-
- case "sources":modal("Add a game",`<div class="list">${row("link","Play from folder","Choose the folder with eboot.bin, such as PS4/CUSA15000. PPSS44 checks the files once when you link them.","folder")}${row("library","Import a copy or manage games","Choose Add Game to copy a folder or install a PKG. This uses extra space.","pad")}${row("add","Restore a hidden shortcut","Show a game you unpinned from Home.","plus")}</div>`);break;
- case "link":case "unlink":closeModal();send(key,{id:arg});break;
- case "detach":if(g?.linked)modal("Remove folder link?",`<p>PPSS44 will forget this folder. Your game files and saves will stay where they are. ${g.local?"Your imported copy will appear on Home again.":""}</p><div class="actions">${b("close","Cancel","","primary")}${b("unlink-"+arg,"Remove link")}</div>`);break;
- case "drivers":case "advanced":case "library":case "play":closeModal();send(key,{id:g?.id||""});break;
- case "guide":guide();break;
- case "add":linkDialog();break;
- case "game":if(g)modal(g.title,`<p>${g.id}${g.linked?(g.missing?" · Folder unavailable. Reconnect storage or choose the folder again.":" · Playing directly from your folder."):""}${g.linked&&g.local?" An imported copy also exists.":""}</p>${g.linked&&g.scan?`<small>When linked · ${esc(g.scan)}</small>`:""}<div class="actions">${b("play-"+arg,"Start","start","primary")}${b("saves-"+arg,"Save Data","save")}${b("advanced-"+arg,"Game settings","tune")}${b("drivers-"+arg,"Graphics driver","chip")}${b("edit-"+arg,"Edit shortcut","settings")}${g.linked?b("link-"+arg,"Choose folder again","folder")+b("detach-"+arg,"Remove link"):b("link-"+arg,"Play from folder","folder")}${arg==="CUSA15000"?b("mbtip","Game tips","help"):""}</div>`);break;
- case "edit":if(g)linkDialog(g);break;
- case "remove":activeId=editing;modal("Unpin this game?",`<p>Your game files and saves will stay where they are.</p><div class="actions">${b("close","Keep shortcut","","primary")}${b("confirm","Unpin")}</div>`);break;
- case "confirm":state.hiddenIds.push(activeId);state.games=state.games.filter(g=>g.id!==activeId);persist();index=0;show(page);break;
- case "pin":pin();break;
-
- case "cover":case "folder":case "website":case "exit":send(key);break;
-
- case "details":{let p=profiles[state.mode];modal("Inside "+p.label,`<p>These are requested values. Some games set their own resolution or need a specific patch.</p><div class="list">${info("Picture","Target size, in full screen.",p.w+" × "+p.h)}${info("Frame timing",p.timing==="Mailbox"?"Shows the latest ready frame.":"Displays frames in order.",p.timing)}${info("Sound","Standard audio output.","SDL")}${info("Graphics cache","Keep reusable graphics data.","On")}${info("Dump Shaders","Skip writing debug files.","Off")}${state.mode==="safe"?info("Extra compatibility","Move graphics data more carefully. This may fix a broken picture but can be slower.","On"):""}</div><p>Your controls, game engine and graphics driver stay the same.</p><div class="actions">${b("tab-explain","Game help","help")}${b("close","Done","","primary")}</div>`);break;}
+ case "sources":modal("Add a game",`<div class="list">
+ ${row("add","Add a game","Pick a game folder or a PKG file.","folder")}
+ ${row("library","Manage games","Open the full game library.","library")}
+ ${row("downloads","Downloads","Check installation progress.","arrow")}</div>`);break;
+ case "game":if(g)gameOptions(g);break;
+ case "play":
+  if(!g)break;
+  if(!g.installed){closeModal();send("details",arg);break;}
+  if(!engine(g)){launchChoice(g);break;}
+  closeModal();send(engine(g)==="official"?"official":"play",arg);break;
+ case "engine":if(g)launchChoice(g);break;
+ case "prepare":if(g)officialSetup(g);break;
+ case "local":if(g){pref("engine."+arg,"local");closeModal();show(page);send("play",arg);}break;
+ case "official":case "gamesettings":case "saves":case "patches":case "details":case "trophies":
+  if(g){closeModal();send(key,arg);}break;
+ case "officialHome":case "release":send(key);break;
+ case "add":case "library":case "drivers":case "native":case "friends":case "allTrophies":case "allPatches":case "downloads":case "notifications":case "profile":case "compatibility":
+  closeModal();send(key==="native"?"settings":key);break;
+ case "guide":modal("Getting started",`<div class="list">
+ ${row("add","Add a game","Choose your extracted game folder or PKG.","folder")}
+ ${row("drivers","Select your driver","After installing a driver, select it to use it.","chip")}
+ ${row("controls","Controls","Navigate with touch or a controller.","pad")}
+ ${row("officialHome","Host identity error","Use Options → Launch options on your PS4 tile. Install the game in the official app first.","help")}
+ ${row("release","Get Bachata S4","Open the official v0.2.8 release page.","arrow")}</div>`);break;
  case "controls":modal("Controls",`<div class="list">${info("Choose a tile","Swipe or tap a different tile.","D-pad")}${info("Open selection","Tap the highlighted tile.","A / Enter")}${info("Go back","Use Android Back.","B / Esc")}${info("Switch tabs","Tap Home, Library or Settings.","L1 / R1")}${info("Edit a game","Select a game, then tap Options.","Start")}</div>`);break;
- case "about":modal("PPSS44  ·  0.2",`<p>Independent build using Bachata S4, shadPS4 and two ARM64 engines with FEX. No affiliation with Sony or PPSSPP. Use only games you have the right to play.</p><div class="actions">${b("website","PPSS44 on GitHub","arrow")}</div>`);break;
- case "help":modal("Game settings",`<div class="list">${help[arg].map(r=>info(...r)).join("")}</div><div class="actions">${b("advanced","Advanced settings","pad")}${b("close","Done","","primary")}</div>`);break;
- case "motion":case "time":{let pref=key==="motion"?"still":"clock24";state[pref]=!state[pref];persist();clock();show("settings");focusEl($('[data-action="'+key+'"]'));break;}
+ case "exit":send("exit");break;
  case "close":closeModal();break;
  case "back":if(!$("#overlay").hidden)closeModal();else if(page!=="home")show("home");else modal("Leave PPSS44?",`<div class="actions">${b("close","Stay","","primary")}${b("exit","Exit")}</div>`);break;
  }
 }
 window.receive=(type,data)=>{
  switch(type){
- case "backups":{
-   const report=JSON.parse(data);
-   if(report.message)toast(report.message);
-   if(!$("#overlay").hidden&&saveId===report.id){savedList=report.items;savePanel();}
-   break;
- }
- case "status":
-
-   $("#status").innerHTML=icon("pad")+(data?"<span></span>":"");
-   $("#status").title=data?"Emulator available":"Game controller";
-   if($("#overlay").hidden)show(page);
-   break;
- case "scanning":toast(data);break;
- case "linked":
-   linkedId=data;state.hiddenIds=state.hiddenIds.filter(id=>id!==data);persist();toast("Folder linked. Your game stays in place.");break;
  case "synced":{
-   const list=JSON.parse(data);
-   thumbnails.clear();
-   for(const game of list)if(game.thumb)thumbnails.set(game.id,game.thumb);
-   const fresh=list.filter(g=>!state.hiddenIds.includes(g.id)&&!state.games.some(x=>x.id===g.id)).map(({id,title})=>({id,title}));
-   const keep=state.games.filter(g=>list.some(x=>x.id===g.id));
-   if(fresh.length||keep.length!==state.games.length)index=0;
-   const sources=new Map(list.map(x=>[x.id,x]));
-   state.games=[...fresh,...keep].map(game=>{
-     const {linked,missing,local,scan}=sources.get(game.id);
-     return {...game,linked:!!linked,missing:!!missing,local:!!local,scan:typeof scan==="string"?scan:""};
-   });
-   persist();
-   if(linkedId&&sources.has(linkedId)){
-     index=Math.max(0,state.games.findIndex(x=>x.id===linkedId));linkedId="";show("home");break;
-   }
-   if($("#overlay").hidden&&page!=="settings")show(page);
-   break;
+  const previous=titles()[index]?.game?.id;
+  const games=JSON.parse(data).filter(g=>/^[A-Z]{4}[0-9]{5}$/.test(g.id));
+  for(const game of games)game.title=game.title||game.id;
+  if(JSON.stringify(state.games)===JSON.stringify(games))return;
+  state.games=games;
+  for(const id of thumbnails.keys())if(!games.some(g=>g.id===id))thumbnails.delete(id);
+  const target=previous?"play-"+previous:pref("selection");
+  index=Math.max(0,titles().findIndex(t=>t.act===target));
+  if(page!=="settings")show(page);
+  break;
  }
-
+ case "cover":{
+  const {id,art}=JSON.parse(data),g=state.games.find(x=>x.id===id);
+  if(!g||!/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(art))break;
+  thumbnails.set(id,art);
+  const tile=$('[data-game="'+id+'"]');
+  if(tile){
+   const caption=tile.querySelector(".caption");
+   tile.innerHTML=artFor(g);
+   if(caption)tile.appendChild(caption);
+  }
+  break;
+ }
+ case "opened":pref("engine."+data,"official");show(page);break;
+ case "unavailable":
+  modal("Bachata S4 required",`<p>Install the official GitHub edition, then add the same game in its library. PPSS44 could not verify an installed copy.</p><div class="actions">${b("release","Open release","arrow","primary")}${data?b("engine-"+data,"Launch options","pad"):""}${b("close","Back")}</div>`);break;
  case "key":keys(data);break;
-
- case "game":{const game=JSON.parse(data);if($("#gid")){$("#gid").value=game.id;$("#name").value=game.title.slice(0,64);art="";if(game.art)cover(game.art);focusEl($('[data-action="pin"]'));}break;}
- case "cover":cover(data);break;
- case "error":case "notice":toast(data);break;
+ case "error":toast(data);break;
  }
 };
 function keys(key){
  let dialog=!$("#overlay").hidden,cur=document.activeElement;
  if(key==="Escape"){action("back");return;}
- if(cur?.tagName==="INPUT"){
-   if(key==="Enter")focusEl(cur.id==="name"?$("#gid"):$('[data-action="pin"]'));
-   else if(key==="ArrowDown"||key==="ArrowUp")focusEl(key==="ArrowDown"?$('[data-action="pin"]'):$('[data-action="folder"]'));
-   return;
- }
  document.body.classList.add("pad");
  if(!dialog&&(key==="PageUp"||key==="PageDown")){
   const pages=["home","collection","settings"];
@@ -317,10 +246,6 @@ function keys(key){
    return;
  }
  if(!dialog&&page==="home"&&((key==="ArrowDown"&&cur.closest("nav"))||(key==="ArrowUp"&&cur.closest("footer")))){focusEl($(".chosen"));return;}
- if(!dialog&&page==="settings"){
-  if(cur.closest(".side")&&key==="ArrowRight"){focusEl($(".right .selected")||$(".right button"));return;}
-  if(cur.closest(".right")&&key==="ArrowLeft"&&(!cur.previousElementSibling||!cur.parentElement.classList.contains("actions"))){focusEl($(".here"));return;}
- }
  let options=$$(dialog?"#overlay button,#overlay input":"nav button,main button,footer button").filter(v=>v.tabIndex!==-1&&v.getBoundingClientRect().height);
  if(!options.includes(cur)){focusEl(options[0]);return;}
  let center=v=>{let r=v.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];};
@@ -343,4 +268,5 @@ document.addEventListener("keydown",e=>{
  if(["Enter","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","PageUp","PageDown","Options"].includes(e.key)){e.preventDefault();keys(e.key);}
 });
 window.addEventListener("resize",()=>{if(page==="home"&&$("#overlay").hidden&&$("#rail"))choose(index,true);});
+$("#status").innerHTML=icon("pad")+"<span></span>";
 backdrop();clock();setInterval(clock,12000);show("home");

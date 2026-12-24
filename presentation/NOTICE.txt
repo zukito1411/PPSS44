@@ -1,6 +1,7 @@
 PPSS44 is an independent Android presentation of Bachata S4 v0.2.8.
-The PPSS44 project modified the app identity, artwork, theme, tiles and
-on-screen explanations. The original application and emulator work are
+The PPSS44 project modified the app identity, artwork, theme, home
+screen and on-screen explanations. Its tiles can also open the official
+app by game ID. The original application and emulator work are
 by the Bachata S4 authors and their upstream contributors. This build
 uses the GitHub edition and is signed independently by PPSS44.
 

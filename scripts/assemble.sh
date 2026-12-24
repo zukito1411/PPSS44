@@ -31,10 +31,13 @@ fetch "$tool" https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/ap
 java -jar "$tool" d --no-assets -o "$work/app" "$source_apk"
 python3 scripts/skin.py "$work/app" "${GITHUB_RUN_NUMBER:-1}"
 java -Djava.awt.headless=true presentation/Icons.java "$work/app"
-mkdir "$work/java" "$work/dex"
-java com.sun.tools.javac.Main -source 11 -target 11 -cp "$platform" -d "$work/java" presentation/Wave.java
-"$tools/d8" --release --min-api 31 --lib "$platform" --output "$work/dex" \
-    "$work/java/space/co/ppss44/Wave.class"
+mkdir "$work/java" "$work/dex" "$work/bindings"
+# Resolve the existing v0.2.8 view models at compile time. The bindings
+# directory is classpath-only, so D8 cannot package any substitute classes.
+java com.sun.tools.javac.Main -source 11 -target 11 -cp "$platform" -d "$work/bindings" presentation/Upstream.java
+java com.sun.tools.javac.Main -source 11 -target 11 -cp "$platform:$work/bindings" -d "$work/java" presentation/{Wave,PpsDeck}.java
+"$tools/d8" --release --min-api 31 --lib "$platform" --classpath "$work/bindings" --output "$work/dex" \
+    "$work/java/space/co/ppss44/Wave.class" "$work/java"/PpsDeck*.class
 
 java -jar "$tool" b "$work/app" -o "$work/shell.apk"
 java -jar "$tool" d -r --no-assets -o "$work/roundtrip" "$work/shell.apk"
