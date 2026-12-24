@@ -75,13 +75,14 @@ class ReleaseProfileTest {
         val dir = java.io.File(assets)
         val installer = TurnipPackageInstaller(temp.newFolder().toPath(), 31)
         val index = Json.parseToJsonElement(dir.resolve("catalog.json").readText()).jsonArray
-        assertEquals(12, index.size)
+        assertEquals(6, index.size)
         for (spec in index) {
             fun field(name: String) = spec.jsonObject.getValue(name).jsonPrimitive.content
             val file = dir.resolve(field("name"))
             val driver = installer.install(file.inputStream(), DriverPackageSource(assetName = file.name))
             assertEquals(field("sha256"), driver.metadata.sha256)
             val linux = field("host") == "GLIBC"
+            assertTrue(linux)
             assertEquals(linux, driver.metadata.abi == DriverAbi.LINUX_GLIBC)
             assertEquals(linux, driver.icdManifest != null)
             assertEquals(field("gpu") == "Mali", driver.metadata.id.startsWith("panvk-"))

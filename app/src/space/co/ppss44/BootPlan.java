@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package space.co.ppss44;
 
-/** The driver determines the host. No title or SoC may replace a saved selection. */
+/** Resolve the active PS4 driver for the standalone ARM64/FEX host. */
 public final class BootPlan {
     private BootPlan() {}
 
-    public static boolean useNative(String id, Boolean androidAbi) {
-        if ("system".equals(id)) return true;
-        if ("system-vortek".equals(id)) return false;
-        if (androidAbi == null) throw new IllegalStateException("Selected graphics driver is not installed");
-        if (id.startsWith("panvk-") && androidAbi)
-            throw new IllegalArgumentException("PanVK V4 requires the glibc host");
-        return androidAbi;
+    public static String driver(String id, Boolean linux) {
+        // The phone's Vulkan loader is an Android library. The glibc process
+        // uses the shipped Vortek transport to reach it across the ABI boundary.
+        if ("system".equals(id) || "system-vortek".equals(id)) return "system-vortek";
+        if (linux == null) throw new IllegalStateException("Selected graphics driver is not installed");
+        if (!linux) throw new IllegalArgumentException("Choose System or a Linux ARM64 graphics driver.");
+        return id;
     }
 }

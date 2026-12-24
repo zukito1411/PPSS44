@@ -4,11 +4,8 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
 import android.view.KeyEvent;
@@ -34,9 +31,6 @@ import org.json.JSONObject;
 /** Replaces only the home destination. Setup, native dialogs, settings and sessions stay in Compose. */
 public final class PpsDeck extends WebView {
     private static final String HOME = "file:///android_asset/ppss44/index.html";
-    private static final String OFFICIAL = "com.bachatas4.android.github";
-    private static final String RELEASE = "https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8";
-    private static final String SIGNER = "a1d6e9aa7b3ff5ae3354f082b133b4d37b156be8aeaf704b0bfaaaee625761ee";
     private static final ExecutorService COVERS = Executors.newSingleThreadExecutor();
     private final Map<String, id0> games = new LinkedHashMap<>();
     private e82 nav;
@@ -188,23 +182,6 @@ public final class PpsDeck extends WebView {
         }
     }
 
-    // Only user-selected title IDs cross the app boundary. No files, permissions or settings.
-    private void official(Activity activity, String id) {
-        byte[] cert = new byte[32];
-        for (int i = 0; i < cert.length; i++) {
-            cert[i] = (byte) Integer.parseInt(SIGNER.substring(i * 2, i * 2 + 2), 16);
-        }
-        if (!activity.getPackageManager().hasSigningCertificate(OFFICIAL, cert, PackageManager.CERT_INPUT_SHA256)) {
-            send("unavailable", id);
-            return;
-        }
-        Intent intent = new Intent().setClassName(OFFICIAL, "com.bachatas4.android." +
-            (id.isEmpty() ? "MainActivity" : "DirectLaunchActivity"));
-        if (!id.isEmpty()) intent.putExtra("game_id", id);
-        activity.startActivity(intent);
-        if (!id.isEmpty()) send("opened", id);
-    }
-
     public final class Bridge {
         @JavascriptInterface public void handleBack(boolean enabled) {
             post(() -> {
@@ -236,8 +213,6 @@ public final class PpsDeck extends WebView {
                 e82.c(nav, command); return;
             case "allPatches": e82.c(nav, "patches"); return;
             case "allTrophies": e82.c(nav, "trophies"); return;
-            case "officialHome": official(activity, ""); return;
-            case "release": activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE))); return;
             case "exit": activity.finish(); return;
         }
         id0 game = games.get(id);
@@ -246,9 +221,6 @@ public final class PpsDeck extends WebView {
             case "play":
                 if (game.i) session.g(game);
                 else e82.c(nav, "details/" + id);
-                break;
-            case "official":
-                if (game.B != c81.g && id.matches("[A-Z]{4}[0-9]{5}")) official(activity, id);
                 break;
             case "gamesettings": case "saves": case "patches": case "details": case "trophies":
                 e82.c(nav, command + "/" + id);

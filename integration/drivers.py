@@ -13,8 +13,8 @@ def apply(android, component, edit):
         (0 until index.length()).associate { i ->
             val row = index.getJSONObject(i)
             val name = row.getString("name")
-            val origin = if (name == "Turnip_Gen8_V41.zip") "PPSS44" else "Bachata S4 0.2.8"
-            val host = if (row.getString("host") == "NATIVE") "Native Bionic" else "glibc"
+            val origin = "Bachata S4 0.2.8"
+            val host = "Linux ARM64"
             val label = row.getString("title") + " · " + row.getString("gpu") + " · " + host
             val digest = row.getString("sha256")
             val prefix = if (row.getString("gpu") == "Mali") "panvk-" else "turnip-"
@@ -43,8 +43,7 @@ def apply(android, component, edit):
             .joinToString("") { "%02x".format(it) }
         require(hash == verified.second && bytes.size.toLong() == asset.size) { "Bundled driver checksum mismatch" }
         val installed = installer.install(ByteArrayInputStream(bytes),
-            DriverPackageSource(if (asset.publishedAt == "PPSS44") "StevenMXZ/Adreno-Tools-Drivers"
-                else "JICA98/Bachata-S4", asset.publishedAt, asset.name))
+            DriverPackageSource("JICA98/Bachata-S4", asset.publishedAt, asset.name))
         check(installed.metadata.id == verified.first && installed.metadata.sha256 == hash)
         progress(asset.size, asset.size)
         return installed
@@ -55,6 +54,7 @@ def apply(android, component, edit):
     edit(installer, '        val id = "turnip-${hash.take(16)}"', '''        val panvk = hash == "ee6e4804ce5c8d293cadc59f2847803b42f1c0f87090c9cfb72ae2ed71561c5c"
         val id = (if (panvk) "panvk-" else "turnip-") + hash.take(16)''')
     edit(installer, '        val abi = validateArm64Elf(libraryBytes)', '''        val abi = validateArm64Elf(libraryBytes)
+        require(abi == DriverAbi.LINUX_GLIBC) { "Choose a Linux ARM64 (glibc) driver ZIP." }
         require(panvk == (metadata.libraryName == "libvulkan_panfrost.so" || metadata.backend == "panvk-kbase")) {
             "Only the verified PanVK V4 package is supported"
         }
@@ -85,27 +85,25 @@ def apply(android, component, edit):
     edit(screen, 'text = "Trusted source: ${TurnipReleaseClient.REPOSITORY}",',
          'text = "Bundled drivers work offline. Check for drivers to see additional downloads.",')
     edit(screen, '                        when (state.selectedDriverId) {', '''                        if (state.inherited) Text("Using global driver", color = BachataPalette.Accent)
-                        val host = when (state.host) {
-                            "NATIVE" -> "Native Bionic"
-                            "GLIBC" -> "glibc"
-                            else -> "Unavailable"
-                        }
-                        Text("Runtime host · $host", color = BachataPalette.Primary)
-                        state.savedDrivers.filterKeys { it != state.host }.forEach { (slot, id) ->
-                            val name = state.installed.find { it.metadata.id == id }?.metadata?.displayName
-                                ?: if (slot == "NATIVE") "System" else "Vortek"
-                            TextButton(onClick = { viewModel.select(id) }, enabled = !state.loading) {
-                                Text("Switch to " + (if (slot == "NATIVE") "Native Bionic" else "glibc") + " · $name")
-                            }
-                        }
+                        Text("ARM64 / FEX · Linux Vulkan or phone via Vortek", color = BachataPalette.Primary)
                         when (state.selectedDriverId) {''')
     edit(screen, '                    if (state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM) {',
          '''                    if (scope is ProfileScope.Game && !state.inherited) {
                         item { TextButton(onClick = { viewModel.select(null) }) { Text("Use global driver") } }
                     }
                     if (state.inherited || state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM) {''')
-    edit(screen, 'if (state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM_VORTEK)',
-         'if (state.inherited || state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM_VORTEK)')
+    edit(screen, '''                    if (state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM_VORTEK) {
+                        item {
+                            TextButton(
+                                onClick = { viewModel.select(RuntimeVulkanDriverIds.SYSTEM_VORTEK) }
+                            ) {
+                                Text("Use Vortek (Experimental)")
+                            }
+                        }
+                    }
+''', "")
+    edit(screen, 'if (state.selectedDriverId == RuntimeVulkanDriverIds.SYSTEM_VORTEK)',
+         'if (!state.inherited && RuntimeVulkanDriverIds.isSynthetic(state.selectedDriverId))')
     edit(screen, 'text = "Selected",', 'text = if (state.inherited) "Global" else "Selected",')
     edit(screen, 'if (!isSelected) {', 'if (!isSelected || state.inherited) {')
     edit(screen, 'This driver is selected for the current scope. Switch to system and delete?',
@@ -117,6 +115,8 @@ def apply(android, component, edit):
     edit(screen, 'enabled = state.downloadAsset == null', 'enabled = !state.loading')
     edit(screen, 'ForwardFab(onClick = continueAction)', 'if (!state.loading) ForwardFab(onClick = continueAction)')
 
+    edit(screen, 'Selected Driver: System driver', 'Selected driver: Phone via Vortek')
+    edit(screen, 'Use phone driver', 'Use phone driver via Vortek')
     # When a session is missing its override, repair that title, not the global profile.
     nav = component("BachataNavHost")
     edit(nav, 'onOpenDrivers = { navController.navigate(BachataRoutes.Drivers) },\n                showDriverActions',
@@ -129,6 +129,7 @@ def apply(android, component, edit):
         composable(BachataRoutes.GameSettings) { entry ->''')
 
     test, = android.parent.glob("feature/drivers/src/test/kotlin/**/DriverManagerViewModelTest.kt")
+    edit(test, "abi = DriverAbi.ANDROID_BIONIC", "abi = DriverAbi.LINUX_GLIBC")
     edit(test, "    fun playBackendRemapsStaleDriverSelection() = runBlocking {", '''    fun systemOverrideAndInheritanceRemainDistinctAcrossHosts() = runBlocking {
         val backend = FakeBackend(remote = true)
         val store = RuntimeProfileStore(temporaryFolder.root)
@@ -142,7 +143,7 @@ def apply(android, component, edit):
         assertEquals("system", store.load(game).driverId)
         vm.select("system-vortek").join()
         assertEquals("GLIBC", vm.state.value.host)
-        assertEquals("system", vm.state.value.savedDrivers["NATIVE"])
+        assertEquals("system-vortek", vm.state.value.savedDrivers["GLIBC"])
         vm.select(null).join()
         assertEquals(null, store.load(game).driverId)
         assertEquals(backend.driver.metadata.id, vm.state.value.selectedDriverId)

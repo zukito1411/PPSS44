@@ -10,6 +10,7 @@ if [[ -z ${DOM_LIB:-} ]]; then
     export DOM_LIB="$tmp/dom.mjs"
 fi
 node tests/home.mjs
+node tests/standalone.mjs
 if [[ -z ${JSON_LIB:-} ]]; then
     JSON_LIB="$tmp/json.jar"
     curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar -o "$JSON_LIB"

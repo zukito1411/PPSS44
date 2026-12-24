@@ -10,21 +10,11 @@ def replace(text, old, new, count=1):
     return text.replace(old, new)
 
 
-def identity(root, number):
-    if not 1 <= number < 2**31 - 20000:
-        raise ValueError("Invalid build number")
-    meta = root / "apktool.yml"
-    spec = replace(meta.read_text(), "versionCode: 26121411", f"versionCode: {20000 + number}")
-    meta.write_text(replace(spec, "versionName: 0.2.8", f"versionName: 0.2.{number}"))
-    manifest = root / "AndroidManifest.xml"
-    # Only the app ID, permission namespace and provider authorities are app-specific.
-    # Java class names, actions and JNI symbols stay in their original namespaces.
-    manifest.write_text(replace(manifest.read_text(), "com.bachatas4.android.github",
-                                "space.co.ppss44.integrated", 6))
-    manifest.write_text(replace(manifest.read_text(), "    <application ", """    <queries>
-        <package android:name="com.bachatas4.android.github"/>
-    </queries>
-    <application """))
+def presentation(root):
+    # For owner signing only. Keep the release manifest, application ID,
+    # provider authorities, permissions and version exactly as shipped.
+    if (root / "AndroidManifest.xml").read_text().count("com.bachatas4.android.github") != 6:
+        raise ValueError("Unexpected owner package")
     strings = root / "res/values/strings.xml"
     strings.write_text(replace(strings.read_text(), '>BachataS4</string>', '>PPSS44</string>'))
     style = root / "res/values/styles.xml"
@@ -129,7 +119,7 @@ def home(smali):
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
-    identity(root, int(sys.argv[2]))
+    presentation(root)
     text_labels(root / "smali")
     dashboard(root / "smali")
     home(root / "smali")

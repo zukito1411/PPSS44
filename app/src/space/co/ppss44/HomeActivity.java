@@ -42,8 +42,9 @@ public abstract class HomeActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(),"Deck");
-        setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        web.addOnLayoutChangeListener((view,left,top,right,bottom,ol,ot,or,ob) -> viewport());
+        setContentView(web, new android.view.ViewGroup.LayoutParams(-1, -1));
+        web.post(() -> web.loadUrl("file:///android_asset/index.html"));
         web.requestFocus();
     }
     @Override public void onWindowFocusChanged(boolean focus){
@@ -52,7 +53,11 @@ public abstract class HomeActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume(); if(ready) status();}
     @Override protected void onDestroy(){ready=false; web.destroy(); super.onDestroy();}
-    private void status(){ deliver("status","built-in"); refreshLibrary(); }
+    private void viewport(){
+        int w=web.getWidth(), h=web.getHeight();
+        if(w>0 && h>0) deliver("viewport",Double.toString((double)h/w));
+    }
+    private void status(){ viewport(); deliver("status","built-in"); refreshLibrary(); }
     protected final void deliver(final String kind, final String data){
         runOnUiThread(new Runnable(){public void run(){
             if(ready) web.evaluateJavascript("window.receive("+JSONObject.quote(kind)+","+JSONObject.quote(data)+")",null);

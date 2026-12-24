@@ -91,8 +91,8 @@ def apply(component, edit):
                             item {
                                 BachataPanel(modifier = Modifier.fillMaxWidth(), color = BachataPalette.RaisedSurface) {
                                     Column(modifier = Modifier.padding(12.dp)) {
-                                        Text("Game engine · Bachata S4 0.2.8", fontWeight = FontWeight.Bold)
-                                        Text("System and Android drivers use Native Bionic. Linux drivers and Vortek use glibc. Choose a CPU preset under Performance.",
+                                        Text("Game engine · ARM64 FEX", fontWeight = FontWeight.Bold)
+                                        Text("Use the phone driver via Vortek or choose a Linux ARM64 driver. Choose a CPU preset under Performance.",
                                             color = BachataPalette.Secondary)
                                     }
                                 }
@@ -251,6 +251,6 @@ import androidx.compose.foundation.rememberScrollState''')
     mod(name,149,215,[
         ('Refresh Available', 'Check for drivers'), ('Import ZIP', 'Add driver ZIP'),
         ('Switch to System Driver','Use phone driver'),
-        ('Uses the device’s Android Vulkan driver through the experimental ', 'Tries a different way to use your phone’s graphics driver. '),
-        ('Vortek compatibility layer. Compatibility varies by device and game. ', 'Try this if other drivers fail. '),
-        ('Opt-in only — never selected automatically.', 'Switch back if the picture gets worse.')])
+        ('Uses the device’s Android Vulkan driver through the experimental ', 'System uses the phone’s Vulkan driver via Vortek. '),
+        ('Vortek compatibility layer. Compatibility varies by device and game. ', 'If a game fails to start, '),
+        ('Opt-in only — never selected automatically.', 'try a Linux ARM64 driver for your GPU.')])

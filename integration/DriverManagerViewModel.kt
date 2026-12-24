@@ -26,7 +26,7 @@ data class DriverManagerUiState(
     val scope: ProfileScope = ProfileScope.Global,
     val selectedDriverId: String = RuntimeVulkanDriverIds.SYSTEM,
     val inherited: Boolean = false,
-    val host: String = "NATIVE",
+    val host: String = "GLIBC",
     val savedDrivers: Map<String, String> = emptyMap(),
     val capabilities: DriverManagerCapabilities,
     val loading: Boolean = false,
@@ -49,10 +49,10 @@ class DriverManagerViewModel @Inject constructor(
     init { refresh(false) }
 
     private fun host(id: String, installed: List<InstalledDriver>): String? = when (id) {
-        RuntimeVulkanDriverIds.SYSTEM -> "NATIVE"
+        RuntimeVulkanDriverIds.SYSTEM -> "GLIBC"
         RuntimeVulkanDriverIds.SYSTEM_VORTEK -> "GLIBC"
         else -> installed.firstOrNull { it.metadata.id == id }?.let {
-            if (it.metadata.abi == com.bachatas4.android.runtime.driver.DriverAbi.LINUX_GLIBC) "GLIBC" else "NATIVE"
+            if (it.metadata.abi == com.bachatas4.android.runtime.driver.DriverAbi.LINUX_GLIBC) "GLIBC" else null
         }
     }
 
@@ -74,12 +74,12 @@ class DriverManagerViewModel @Inject constructor(
         val selected = local ?: global.driverId ?: RuntimeVulkanDriverIds.SYSTEM
         val saved = (global.driverIds + profile.driverIds).filter { (slot, id) -> host(id, installed) == slot }
         val active = host(selected, installed) ?: "Unavailable"
-        val missing = !RuntimeVulkanDriverIds.isSynthetic(selected) && installed.none { it.metadata.id == selected }
+        val missing = active == "Unavailable"
         ui.update {
             if (it.scope != scope) it else it.copy(installed = installed, available = available,
                 selectedDriverId = selected, inherited = inherited, pendingDeleteId = null,
                 host = active, savedDrivers = saved,
-                error = if (missing) "Selected driver is not installed. Install it or choose another driver." else null)
+                error = if (missing) "Selected driver is not installed or incompatible. Choose the phone driver or a Linux ARM64 driver." else null)
         }
     }
 

@@ -22,10 +22,14 @@ def apply(android, component, edit):
     vm = component("SessionViewModel")
     edit(vm, 'fun launch(gameId: String)', 'fun launch(gameId: String, linkedGame: Boolean = false)')
     edit(vm, 'val game = repository.getGame(gameId)', 'val game = if (linkedGame) null else repository.getGame(gameId)')
-    edit(vm, 'if (game == null)', 'if (!linkedGame && game == null)')
+    # An upgrade may already have an imported game tree but a different Room schema.
+    edit(vm, 'if (game == null)', '''val existing = if (!linkedGame && game == null &&
+                gameId.matches(Regex("[A-Z]{4}[0-9]{5}")) && !gameId.startsWith("PPSA") &&
+                java.io.File(context.filesDir, "games/$gameId/eboot.bin").isFile) "games/$gameId" else null
+            if (!linkedGame && game == null && existing == null)''')
     edit(vm, 'ManagedSession.EXTRA_GAME_ID, game.id', 'ManagedSession.EXTRA_GAME_ID, gameId')
     edit(vm, 'ManagedSession.EXTRA_GAME_PATH, game.relativePath',
-         'ManagedSession.EXTRA_GAME_PATH, if (linkedGame) "ppss44:linked" else requireNotNull(game).relativePath')
+         'ManagedSession.EXTRA_GAME_PATH, if (linkedGame) "ppss44:linked" else (game?.relativePath ?: requireNotNull(existing))')
 
     service = component("EmulationService")
     edit(service, '''val gamesRoot = File(filesDir, "games").canonicalFile

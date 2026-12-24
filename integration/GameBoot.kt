@@ -11,9 +11,6 @@ import space.co.ppss44.BootPlan
 /** Resolve once per session. The profile store is the only selection authority. */
 internal class GameBoot(context: Context, private val gameId: String) {
     private val registry = DriverRegistry(context.filesDir.toPath().resolve("vulkan-drivers/installed"))
-    val contract = java.util.UUID.randomUUID().toString().replace("-", "")
-    var nativeAndroid = false
-        private set
     var frames = 0
     var exit: Int? = null
 
@@ -21,7 +18,7 @@ internal class GameBoot(context: Context, private val gameId: String) {
         val profile = provider.resolve(gameId, RuntimeGuestBackend.FEX)
         val id = profile.driverId
         val abi = if (DriverRegistry.ID_PATTERN.matches(id)) registry.resolve(id)?.metadata?.abi else null
-        nativeAndroid = BootPlan.useNative(id, abi?.let { it == DriverAbi.ANDROID_BIONIC })
-        return profile
+        val resolved = BootPlan.driver(id, abi?.let { it == DriverAbi.LINUX_GLIBC })
+        return profile.copy(driverId = resolved)
     }
 }

@@ -6,14 +6,11 @@ from zipfile import ZipFile
 import json
 import sys
 
-from bionic import apk_sha
+apk_sha = "484c11d66e236a62b2e88e9c6013bd4eaa50dcf1793ad62594aad9bfadab3b9f"
 
 CATALOG = "runtime-settings/shadps4.json"
 CATALOG_SHA = "6b728651d689504802df6d65d5f466a68c9bda2fa2625df598dab04601415701"
 INDEX = "assets/drivers/catalog.json"
-V41 = "Turnip_Gen8_V41.zip"
-V41_SHA = "7de273e2f306beaa3134d64e922f15ddd0a4a841a062e81b1d8a4877b4ae6906"
-
 
 def require(ok, name):
     if not ok:
@@ -46,10 +43,10 @@ def entry(name, data, expected):
                     host="GLIBC" if linux else "NATIVE", gpu="Mali" if panvk else "Adreno")
 
 
-def drivers(apk):
+def drivers(apk, count):
     paths = sorted(n for n in apk.namelist() if n.startswith("assets/drivers/") and n.endswith(".zip")
-                   and n != "assets/drivers/" + V41)
-    require(len(paths) == len(set(paths)) == 11, "driver count")
+                   )
+    require(len(paths) == len(set(paths)) == count, "driver count")
     for path in paths:
         require(len(PurePosixPath(path).parts) == 3, path)
         yield entry(PurePosixPath(path).name, apk.read(path), apk.read(path+".sha256").decode().split()[0])
@@ -57,29 +54,29 @@ def drivers(apk):
 
 def verify(apk):
     setting_catalog(apk)
-    expected = list(drivers(apk)) + [entry(V41, apk.read("assets/drivers/"+V41), V41_SHA)]
+    expected = list(drivers(apk, 6))
+    require(all(d["host"] == "GLIBC" for d in expected), "driver ABI")
     require(json.loads(apk.read(INDEX)) == expected, INDEX)
     require(len({d["sha256"] for d in expected}) == len(expected), "duplicate driver")
     require(len([n for n in apk.namelist() if n.startswith("assets/licenses/mesa-")]) >= 11, "notices")
-    print("Verified Bachata S4 0.2.8 PS4 catalog, 11 bundled drivers and PPSS44 V41.")
+    print("Verified Bachata S4 0.2.8 PS4 catalog, six Linux ARM64 drivers.")
 
 
-def stage(source, android, v41):
+def stage(source, android):
     require(sha256(source.read_bytes()).hexdigest() == apk_sha, "release APK")
     app = android / "app/src/main"
     with ZipFile(source) as apk:
         catalog = setting_catalog(apk)
-        index = list(drivers(apk))
-        extra = v41.read_bytes()
-        index.append(entry(V41, extra, V41_SHA))
+        index = [d for d in drivers(apk, 11) if d["host"] == "GLIBC"]
+        require(len(index) == 6, "Linux ARM64 packages")
+        selected = {"assets/drivers/" + d["name"] + suffix for d in index for suffix in ("", ".sha256")}
         for name in apk.namelist():
-            if not name.startswith(("assets/drivers/", "assets/licenses/")) or name.endswith("/"):
+            if name not in selected and (not name.startswith("assets/licenses/") or name.endswith("/")):
                 continue
             require(".." not in PurePosixPath(name).parts, name)
             target = app / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(apk.read(name))
-        (app / "assets/drivers" / V41).write_bytes(extra)
         (app / INDEX).write_text(json.dumps(index, indent=2) + "\n")
         (android / "core/runtime/src/main/resources" / CATALOG).write_bytes(catalog)
 

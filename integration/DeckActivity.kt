@@ -196,7 +196,7 @@ class DeckActivity : HomeActivity() {
             var remaining = 2_000_000
             val linked = LinkedGames.ids(context)
             val local = filesDir.resolve("games").listFiles().orEmpty().filter {
-                it.name.matches(Regex("[A-Z]{4}[0-9]{5}")) &&
+                !it.name.startsWith("PPSA") && it.name.matches(Regex("[A-Z]{4}[0-9]{5}")) &&
                     DirectGameLaunchRequest.resolve(filesDir, it.name) is DirectGameLaunchRequest.Resolution.Ready
             }.associateBy { it.name }
             for (id in (linked + local.keys.sorted()).distinct()) {

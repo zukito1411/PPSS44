@@ -1,17 +1,19 @@
-"""Offline checks for both the unsigned and signed PPSS44 GitHub builds."""
+"""Validate the independently signed PPSS44 APK and its matched ARM64 runtime."""
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import re
-from struct import unpack_from
 import sys
-from zipfile import ZipFile, ZIP_STORED
+from zipfile import ZipFile
 
-from package_skin import CATALOGS, HOME, NOTICE, SHELL, signature
+import release_catalog
 
-# These two values are computed from the unmodified v0.2.8 GitHub APK.
-PAYLOAD = "807ce83e05c789574d605f25c2b17baf486c16b075f63b8a0b66a4343c685cde"
-CLASSES = "574844aac5471fe712be4f30356cf015d60c83e0f1ba35edc4480ada76d07c53"
+MANIFEST = "3839c6bb18a9819e418ebbadd2975b74032ecb895f33c1c13f75e02b5526ce91"
+BUNDLE = "08fbd4236a895c79fae5211bfdcb2c49ba4e4cd69561c8846dc58d3895194f2a"
+LOADER = "9e6c4c1dba606b7d0d1342880f7ef9b5b1f421db0c74a230b2921fd858ee6445"
+CLIENT = "ab7329c4b445a4abd9b9af91b8148e1ca41464fa"
+SERVER = "e113da42beefc39c69c8944b27c19c3703bfa856"
 
 
 def check(ok, message):
@@ -19,87 +21,63 @@ def check(ok, message):
         raise ValueError(message)
 
 
-def catalog_payload(data, count):
-    rows = json.loads(data)
-    check(len(rows) == count, "setting count")
-    for row in rows:
-        check(bool(row.pop("title").strip()) and len(row.pop("help")) >= 20, row["id"])
-    return json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
+def arm64(blob, name):
+    check(blob[:6] == b'\x7fELF\x02\x01' and blob[18:20] == b'\xb7\x00', name)
 
 
-def payload_hash(apk):
-    """Pin all non-UI files, including every machine-readable setting field."""
-    digest = sha256()
-    for name in sorted(apk.namelist()):
-        if name in SHELL or name == "classes2.dex" or name.startswith("res/") or signature(name):
-            continue
-        if name in {"assets/ppss44/" + n for n in HOME}:
-            continue
-        if name in (NOTICE + "NOTICE.txt", NOTICE + "COPYING"):
-            continue
-        h = sha256()
-        if name in CATALOGS:
-            h.update(catalog_payload(apk.read(name), CATALOGS[name]))
-        else:
-            with apk.open(name) as f:
-                for chunk in iter(lambda: f.read(1024 * 1024), b""):
-                    h.update(chunk)
-        digest.update(name.encode() + b"\0" + h.digest())
-    return digest.hexdigest()
-
-
-def classes(dex):
-    # Resolve class_def -> type_id -> string_id, so unused type references
-    # cannot masquerade as existing application classes.
-    def word(offset):
-        return unpack_from("<I", dex, offset)[0]
-
-    check(dex.startswith(b"dex\n") and word(32) == len(dex), "Invalid DEX")
-    strings, types, count, defs = word(60), word(68), word(96), word(100)
-    names = []
-    for i in range(count):
-        type_idx = word(defs + 32 * i)
-        name_idx = word(types + 4 * type_idx)
-        off = word(strings + 4 * name_idx)
-        while dex[off] & 0x80:
-            off += 1
-        names.append(dex[off + 1:dex.index(b"\0", off + 1)])
-    return sorted(names)
+def runtime(manifest, bundle, loader):
+    for name, blob, expected in (("manifest", manifest, MANIFEST), ("runtime", bundle, BUNDLE),
+                                 ("loader", loader, LOADER)):
+        check(sha256(blob).hexdigest() == expected, "Wrong v0.1.7 " + name)
+    data = json.loads(manifest)
+    check(data["schemaVersion"] == 2 and data["protocolVersion"] == 1, "Session protocol")
+    arm64(loader, "ARM64 loader")
+    with ZipFile(BytesIO(bundle)) as z:
+        entries = data["files"]
+        paths = {f["path"] for f in entries}
+        check(len(entries) == len(paths) == len(z.infolist()) and paths == set(z.namelist()), "inventory")
+        for rec in entries:
+            blob = z.read(rec["path"])
+            check(len(blob) == rec["size"] and sha256(blob).hexdigest() == rec["sha256"], rec["path"])
+        for path in ("host/shadps4-arm64-fex", "host/lib/libvulkan_vortek.so", "host/libvulkan.so.1"):
+            arm64(z.read(path), path)
+        core = z.read("host/shadps4-arm64-fex")
+        for option in (b"--override-root", b"--bachata-storage-root", b"--bachata-socket", b"BACHATA/1"):
+            check(option in core, "FEX launcher mismatch")
+        check(len(core) > 50_000_000, "Incomplete PS4 engine")
+        source = z.read("usr/share/bachata/vortek/SOURCE.txt").decode().splitlines()
+        check("revision=" + CLIENT in source and "server_revision=" + SERVER in source, "Vortek source pair")
+        check(CLIENT.encode() in z.read("host/lib/libvulkan_vortek.so"), "Vortek client")
+        check(z.read("host/vulkan/icd.d/vortek.json"), "Vortek ICD")
+        print("Verified", len(entries), "ARM64 runtime files, protocol 1, Vortek and FEX.")
 
 
 def verify(path):
     with ZipFile(path) as apk:
         names = set(apk.namelist())
-        check(len(names) == len(apk.infolist()), "Duplicate APK entries")
-        check(payload_hash(apk) == PAYLOAD, "Unexpected change to Bachata S4 runtime or settings")
-        check(apk.getinfo("resources.arsc").compress_type == ZIP_STORED, "Resource compression")
-        check(b"PPSS44" in apk.read(NOTICE + "NOTICE.txt") and apk.read(NOTICE + "COPYING"), "Notices")
-        primary = apk.read("classes.dex")
-        original = classes(primary)
-        check(len(original) == 5256 and sha256(b"\n".join(original)).hexdigest() == CLASSES,
-              "Android class inventory changed")
-        helpers = classes(apk.read("classes2.dex"))
-        required = {b"Lspace/co/ppss44/Wave;", b"LPpsDeck;", b"LPpsDeck$Bridge;"}
-        check(required.issubset(helpers) and all(c in required or c.startswith(b"LPpsDeck$")
-              for c in helpers), "Home UI or unexpected duplicate runtime classes")
-        check(b"LPpsDeck;" in primary, "Home destination")
-        for name in HOME:
-            check(apk.read("assets/ppss44/" + name), name)
-        check(b'id="sky"' in apk.read("assets/ppss44/index.html") and
-              b".tile.chosen" in apk.read("assets/ppss44/home.css"), "PPSS44 tile UI")
-        check(b"Lspace/co/ppss44/Wave;" in primary and b"Choose a graphics driver" in primary
-              and b"PPSS44" in primary, "Missing dashboard changes")
-        manifest = apk.read("AndroidManifest.xml")
-        for text in ("space.co.ppss44.integrated", "com.bachatas4.android.MainActivity",
-                     "com.bachatas4.android.DirectLaunchActivity", "android.intent.category.LAUNCHER",
-                     "com.bachatas4.android.service.EmulationService", ":native_runtime", ":ps5_runtime",
-                     "space.co.ppss44.integrated.diagnostics"):
-            check(text.encode() in manifest or text.encode("utf-16le") in manifest, text)
-        # The official app ID occurs only as an external package visibility query.
-        for text in ("com.bachatas4.android.github.diagnostics", "android.permission.MANAGE_EXTERNAL_STORAGE"):
-            check(text.encode() not in manifest and text.encode("utf-16le") not in manifest, text)
-        print("Bachata S4 v0.2.8 verified. All 5,256 upstream classes present, "
-              "17 native libraries, 11 drivers, runtime, patches and 114 setting definitions match.")
+        check(len(names) == len(apk.infolist()) and apk.testzip() is None, "APK contents")
+        for file in ("index.html", "home.css", "profile.js", "logo.png", "ppss44-default.json"):
+            check(apk.read("assets/" + file), file)
+        js = apk.read("assets/home.js")
+        check(b"officialHome" not in js and b"launchChoice" not in js and b"viewport" in js,
+              "Expected in-app launch and native viewport")
+        xml = apk.read("AndroidManifest.xml")
+        for item in ("space.co.ppss44.integrated", "com.bachatas4.android.DeckActivity",
+                     "com.bachatas4.android.service.EmulationService"):
+            check(item.encode() in xml or item.encode("utf-16le") in xml, item)
+        for abi in ("libbachata_native_runtime.so", "libppss44_modern_loader.so"):
+            check("lib/arm64-v8a/" + abi not in names, "Unexpected second host")
+        dex = [apk.read(n) for n in names if re.fullmatch(r"classes\d*\.dex", n)]
+        for cls in ("com/bachatas4/android/DeckActivity", "com/bachatas4/android/GameBoot",
+                    "com/bachatas4/android/service/EmulationService", "space/co/ppss44/BootPlan",
+                    "com/bachatas4/android/runtime/process/RuntimeProcessLauncher"):
+            check(any(("L" + cls + ";").encode() in blob for blob in dex), cls)
+        check(any(CLIENT.encode() in blob for blob in dex), "Vortek server expects a different client")
+        for name in ("bachata_vortek_server", "winlator"):
+            arm64(apk.read("lib/arm64-v8a/lib" + name + ".so"), name)
+        release_catalog.verify(apk)
+        runtime(apk.read("assets/runtime/manifest.json"), apk.read("assets/runtime/runtime.zip"),
+                apk.read("lib/arm64-v8a/libbachata_host_loader.so"))
 
 
 if __name__ == "__main__":

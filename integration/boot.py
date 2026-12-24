@@ -8,6 +8,7 @@ def apply(component, edit):
         val game = if (overrideBackend == null) savedGame else savedGame.copy(guestBackend = overrideBackend)""")
 
     service = component("EmulationService")
+    edit(service, '"Bachata S4 emulation"', '"PPSS44 emulation"')
     edit(service, "import android.app.Notification\n", """import android.app.Notification
 import com.bachatas4.android.GameBoot
 """)
@@ -44,14 +45,17 @@ import com.bachatas4.android.GameBoot
     edit(service, 'val outputFile = sessionLog.backendLog.toFile()', '''val outputFile = sessionLog.backendLog.toFile()
         val startedAt = System.currentTimeMillis()''')
     edit(service, 'val launchProfile = launchProfileProvider.resolve(gameId)', 'val launchProfile = boot.resolve(launchProfileProvider)')
-    edit(service, 'val installedRuntime = installRuntime()', '''val installedRuntime = when {
-                boot.nativeAndroid -> File(filesDir, "native-runtime").apply { mkdirs() }.toPath()
-                else -> installRuntime().resolve("modern")
-            }
-            sessionLog.info("Runtime", when {
-                boot.nativeAndroid -> "Android 0.2.8"
-                else -> "ARM64 0.2.8"
-            })''')
+    # Use the public version-1 launcher, X server, input and audio transport as a unit.
+    edit(service, 'val guestBackend = launchProfile.guestBackend', '''val guestBackend = launchProfile.guestBackend
+            check(guestBackend == RuntimeGuestBackend.FEX &&
+                driverConfiguration.box64Mode == com.bachatas4.android.runtime.process.Box64Mode.HOST_GLIBC)
+            sessionLog.info("Runtime", "PPSS44 standalone ARM64/FEX protocol 1")''')
+    edit(service, "driverConfiguration.environment + backendEnvironment", '''driverConfiguration.environment + backendEnvironment +
+                launchProfile.performance.environment(60f).filterKeys { it.startsWith("FEX_") }''')
+    edit(component("RuntimeProcessLauncher"), '            "BACHATA_FEX_TRACE_SIGSYS",', '''            "BACHATA_FEX_TRACE_SIGSYS",
+            "FEX_MAXINST", "FEX_MULTIBLOCK", "FEX_SMCCHECKS", "FEX_DYNAMICL1CACHE",
+            "FEX_TSOENABLED", "FEX_HALFBARRIERTSOENABLED", "FEX_VECTORTSOENABLED",
+            "FEX_STRICTINPROCESSSPLITLOCKS",''')
     edit(service, 'val nowNanos = System.nanoTime()', 'boot.frames++\n                        val nowNanos = System.nanoTime()')
     edit(service, '''                        ManagedSession.update(
                             ManagedSessionState.Failed(RuntimeErrorCode.CONTENT_INVALID, frame.substringAfter("code=")),
@@ -87,6 +91,8 @@ import com.bachatas4.android.GameBoot
             sessionLog.error("Session", "${error.javaClass.simpleName}: $message")
             val friendly = when {
                 message.startsWith("Can’t read ") -> message
+                message.contains("Linux ARM64") -> message
+                message.contains("vortek", ignoreCase = true) -> "Phone driver unavailable. Choose a compatible Linux ARM64 driver in Options."
                 message.contains("handshake") -> "The game engine couldn’t connect to the controls."
                 message.contains("display surface") -> "Android couldn’t open the game screen."
                 boot.exit != null -> "The game stopped during startup (code ${boot.exit})."
@@ -166,7 +172,7 @@ import com.bachatas4.android.GameBoot
                     style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp))
                 Button(onClick = onExit) { Text("Back to library") }
-                if (showDriverActions && issue?.contains("not installed") == true)
+                if (showDriverActions && (issue?.contains("not installed") == true || issue?.contains("Linux ARM64") == true))
                     Button(onClick = onOpenDrivers) { Text("Graphics drivers") }
             }
         }''')

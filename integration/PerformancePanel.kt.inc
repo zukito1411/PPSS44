@@ -5,8 +5,6 @@ private fun PerformancePanel(state: SettingsUiState, update: (String, String?) -
     val game = state.scope is ProfileScope.Game
     val global = state.global
     val cpu = p.fexPreset ?: global.fexPreset ?: FexPreset.DEFAULT
-    val frames = p.frameGenerationMode ?: global.frameGenerationMode ?: FrameGenerationMode.OFF
-    val inherit = if (game) "Use global" else "Default"
     @Composable
     fun options(label: String, key: String, value: String?, choices: Map<String, String>, reset: String? = null) {
         Text(label, style = MaterialTheme.typography.titleMedium)
@@ -58,16 +56,6 @@ private fun PerformancePanel(state: SettingsUiState, update: (String, String?) -
                     else -> options(labels.getValue(key), key, value, booleans)
                 }
             }
-        }
-        item {
-            options("Frame generation", "frameGenerationMode", if (game) p.frameGenerationMode?.name else frames.name,
-                linkedMapOf("OFF" to "Off", "ZEROFG_2X" to "ZeroFG 2×", "ZEROFG_3X" to "ZeroFG 3×",
-                    "ZEROFG_4X" to "ZeroFG 4×"), if (game) "Use global" else null)
-            Text("ZeroFG needs spare GPU capacity. Turn it off if pacing gets worse.", color = BachataPalette.Secondary)
-        }
-        item {
-            options("Mali GPU optimizations", "mali", p.maliGpuOptimizations?.let { if (it) "1" else "0" },
-                booleans, inherit)
         }
     }
 }

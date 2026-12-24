@@ -68,15 +68,13 @@ grep -F "Signer #1 certificate SHA-256 digest: $cert" "$work/result"
 python3 scripts/verify.py "dist/$apk"
 (cd dist && sha256sum "$apk" > SHA256SUMS && sha256sum -c SHA256SUMS)
 cat > "$work/notes" <<NOTES
-This independent PPSS44 build uses the complete [Bachata S4 v0.2.8 GitHub edition](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8) with the original PPSS44 wave home screen, square cover tiles, enlarged selection, Start strip and simpler English settings descriptions. Requires ARM64 Android 12 or later.
+PPSS44 now starts PS4 sessions inside the app. No second emulator is required. The release uses the [public v0.1.7 ARM64/FEX build](https://github.com/The412Banner/Bachata-S4/releases/tag/v0.1.7), its matching launcher, and the PS4 settings catalog and six Linux ARM64 graphics drivers from v0.2.8. This release does not include the newer Bionic engine, PS5 or frame generation.
 
-**Before updating an older PPSS44 installation**, export important saves and keep your settings backups. You may need to select existing game folders and drivers again. PPSS44-only shortcuts, presets and the extra V41 package are no longer bundled.
+**Before updating**, back up saves and settings. The standalone build has a separate game database and profiles to protect data from previous versions. You may need to relink folders and select drivers again.
 
-Follow setup, then use **Add a game** to select your own game folder or PKG. Open **Settings → Graphics drivers** to select a graphics driver. Installing a ZIP and selecting it are separate steps. Use a game's settings to customize it individually.
+Select **Add a game** to link a local folder or import a copy. System uses the phone's GPU via Vortek. If needed, choose a compatible glibc driver in **Settings → Graphics drivers**. Install the driver, then select it. Requires ARM64 Android 12 or later. Game compatibility varies.
 
-**PS4 launch issue** — The local engine can stop with “host identity check failed”. You can choose **Options → Launch options → Bachata S4** on a PPSS44 tile. Install the [official GitHub edition](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8) and add that game there first. Then pick **Start and remember**. This sends only the game ID. Drivers, settings and saves stay separate.
-
-[PPSS44 changes and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Bachata S4](https://github.com/JICA98/Bachata-S4/tree/v0.2.8) · [PS4 core](https://github.com/zenithblue-oss/shadps4-arm64) · [PS5 core](https://github.com/JICA98/bachata-s5-core)
+[PPSS44 source and instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Bachata S4 source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47) · [Settings and drivers](https://github.com/JICA98/Bachata-S4/tree/v0.2.8)
 
 Signer SHA-256 $cert
 NOTES

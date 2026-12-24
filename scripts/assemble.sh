@@ -1,49 +1,42 @@
 #!/usr/bin/env bash
-# Use one complete upstream release. No legacy overlay, loader or additional drivers.
+# PPSS44-signed build. The upstream-signed edition has its own build script.
 set -euo pipefail
 source scripts/upstream.sh
-: "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
-tools="$ANDROID_HOME/build-tools/36.0.0"
-platform="$ANDROID_HOME/platforms/android-35/android.jar"
-if [[ ! -x "$tools/d8" || ! -f "$platform" ]]; then
-    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;36.0.0' 'platforms;android-35'
-fi
-
+root=$PWD
 mkdir -p build
-work=$(mktemp -d build/skin.XXXXXXXX)
-trap 'rm -rf -- "$work"' EXIT
-fetch() {
-    local name=$1 url=$2 expected=$3
-    if [[ ! -f "$name" ]]; then
-        curl -fsSL --retry 4 "$url" -o "$work/download"
-        echo "$expected  $work/download" | sha256sum -c -
-        mv "$work/download" "$name"
-    fi
-    echo "$expected  $name" | sha256sum -c -
-}
-
-source_apk=build/bachata-0.2.8.apk
-tool=build/apktool-3.0.3.jar
-fetch "$source_apk" "$modern_url" "$modern_sha"
-fetch "$tool" https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar \
-    dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423
-
-java -jar "$tool" d --no-assets -o "$work/app" "$source_apk"
-python3 scripts/skin.py "$work/app" "${GITHUB_RUN_NUMBER:-1}"
-java -Djava.awt.headless=true presentation/Icons.java "$work/app"
-mkdir "$work/java" "$work/dex" "$work/bindings"
-# Resolve the existing v0.2.8 view models at compile time. The bindings
-# directory is classpath-only, so D8 cannot package any substitute classes.
-java com.sun.tools.javac.Main -source 11 -target 11 -cp "$platform" -d "$work/bindings" presentation/Upstream.java
-java com.sun.tools.javac.Main -source 11 -target 11 -cp "$platform:$work/bindings" -d "$work/java" presentation/{Wave,PpsDeck}.java
-"$tools/d8" --release --min-api 31 --lib "$platform" --classpath "$work/bindings" --output "$work/dex" \
-    "$work/java/space/co/ppss44/Wave.class" "$work/java"/PpsDeck*.class
-
-java -jar "$tool" b "$work/app" -o "$work/shell.apk"
-java -jar "$tool" d -r --no-assets -o "$work/roundtrip" "$work/shell.apk"
-python3 scripts/package_skin.py "$source_apk" "$work" "$work/unsigned.apk"
-"$tools/aapt" dump badging "$work/unsigned.apk" > "$work/badging"
-grep -F "package: name='space.co.ppss44.integrated' versionCode='$((20000 + ${GITHUB_RUN_NUMBER:-1}))'" "$work/badging"
-grep -F "application-label:'PPSS44'" "$work/badging"
-grep -F "launchable-activity: name='com.bachatas4.android.MainActivity'" "$work/badging"
-mv "$work/unsigned.apk" build/PPSS44-unsigned.apk
+checkout_upstream build/engine
+(
+    cd build/engine
+    git submodule update --init --recursive externals/winlator-app
+    checkout_vortek_sources
+)
+android=build/engine/android/BachataS4
+if [[ ! -f build/core.apk ]]; then
+    curl -fLsS --retry 4 "$runtime_url" -o build/core.apk
+fi
+echo "$runtime_sha  build/core.apk" | sha256sum -c -
+python3 scripts/runtime.py build/core.apk
+python3 scripts/check-engines.py staging/assets-runtime
+curl -fLsS --retry 4 "$modern_url" -o build/modern.apk
+echo "$modern_sha  build/modern.apk" | sha256sum -c -
+mkdir -p "$android/app/src/main/assets/runtime" "$android/core/runtime/src/main/jniLibs"
+cp -a staging/jniLibs/. "$android/core/runtime/src/main/jniLibs/"
+cp -a staging/assets-runtime/. "$android/app/src/main/assets/runtime/"
+python3 scripts/release_catalog.py build/modern.apk "$android"
+python3 integration/overlay.py build/engine
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+yes | sdkmanager --licenses >/dev/null 2>&1 || true
+sdkmanager --install 'build-tools;36.0.0' 'ndk;30.0.14904198' 'cmake;3.22.1'
+sdkmanager --list | grep -E 'platforms;android-37' || true
+if ! sdkmanager --install 'platforms;android-37.0'; then
+    sdkmanager --install 'platforms;android-37'
+fi
+# Let AGP locate the major/minor SDK package using the Android repository metadata.
+cd "$android"
+num=${GITHUB_RUN_NUMBER:-1}
+export PPSS44_DRIVERS="$PWD/app/src/main/assets/drivers"
+bash gradlew :core:runtime:testDebugUnitTest --tests '*RuntimeProcessLauncherTest*' --tests '*ReleaseProfileTest*' \
+    :feature:drivers:testDebugUnitTest :feature:settings:testDebugUnitTest --tests '*ProfileTransferTest*' --tests '*SettingsViewModelTest*' --tests '*RawConfigViewModelTest*' \
+    :app:assembleFdroidRelease --no-daemon --stacktrace \
+    "-PVERSION_NAME=0.2.$num" "-PVERSION_CODE=$((20000+num))"
+cp app/build/outputs/apk/fdroid/release/*.apk "$root/build/PPSS44-unsigned.apk"
