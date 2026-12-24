@@ -40,24 +40,20 @@ with download("android.apk","https://github.com/JICA98/Bachata-S4/releases/downl
         d=DEX(apk.read(n))
         for m in d.get_encoded_methods():
             c=m.get_class_name()
-            if c.startswith("Lorg/libsdl/"):print("SDL",c,m.get_name())
+            if c.startswith("Lorg/libsdl/") and (m.get_access_flags()&0x100):print("SDL",c,m.get_name(),m.get_descriptor())
             if not m.get_code():continue
             code=[(i.get_name(),i.get_output()) for i in m.get_instructions()]
-            if c=="Lo62;" and m.get_name()=="s":
-                keep=lambda idx,t: 75<=idx<=100 or 128<=idx<=144 or 256<=idx<=335
-            elif c in ("Lp62;","Le62;","Lq62;","Lcom/bachatas4/android/runtime/process/NativeRuntimeService;"):
-                keep=lambda idx,t: 'Le62;' in t or 'Lg62;' in t or 'Lp62;' in t or 'NativeRuntimeService;->a()Z' in t or 'ParcelFileDescriptor;->' in t or m.get_name() in ('a','b') or 'const-string' in t
-            elif c=="Ltu0;" and m.get_name()=="s":
-                keep=lambda idx,t: 1910<=idx<=1980 or 'XDG_' in t or 'FEX_' in t or 'HOME' in t or '"-g"' in t
-            elif c=='Lf62;':
-                keep=lambda idx,t: 'const-string' in t or 'StringBuilder;->append' in t or 'String;->concat' in t
-            else:continue
-            print("FUNC",c,m.get_name())
-            for idx,(op,t) in enumerate(code):
-                if keep(idx,t) and len(t)<320:print("ARG",idx,op,t)
-    binary=apk.read("lib/arm64-v8a/libbachata_native_runtime.so")
-    for line in sorted(set(re.findall(rb'[\x20-\x7e]{4,180}',binary))):
-        if re.search(rb'^.*(bachata.*(runtime|window)|[Vv]ulkan.*(android|[Dd]river)|[Bb]achata.*[Ww]indow|SDLActivity|onNativeExit|[Nn]ative [Rr]untime|[Nn]ative (environment|argument)|[Ii]nvalid environment|libmain_hook|^.*BACHATA_(DEV_DIR|NATIVE)|^(--bachata|FEX_))',line):
-            print('JNI',line.decode())
-    print('LOADER',hashlib.sha256(apk.read("lib/arm64-v8a/libbachata_host_loader.so")).hexdigest())
-    print('FILES',[a['path'] for a in json.loads(apk.read('assets/runtime/manifest.json'))['files'] if a['path'].startswith('host/')][:55])
+            if c=="Le42;" and any("Map$Entry" in t for op,t in code):
+                print("ENV",c,m.get_name())
+                relevant=[i for i,(op,t) in enumerate(code) if "Map$Entry;" in t]
+                for idx,(op,t) in enumerate(code):
+                    if any(abs(i-idx)<19 for i in relevant):print("PAIR",idx,op,t[:175])
+            if c=='Ltu0;' and m.get_name()=='s':
+                for idx,(op,t) in enumerate(code):
+                    if 1765<=idx<=1800 or 1874<=idx<=1914 or 1931<=idx<=1942:print("CFG",idx,op,t[:210])
+            if any('"FEX_MAXINST"' in t for op,t in code) and c!="Ltu0;":
+                print("FEX",c,m.get_name(),[t for op,t in code if 'const-string' in op and len(t)<66][:50])
+    blob=apk.read("lib/arm64-v8a/libbachata_native_runtime.so")
+    print("SDLVER",sorted(set(re.findall(rb'\b(?:SDL[ -]?)?3\.[0-9]{1,2}\.[0-9]{1,2}\b',blob)))[:60])
+    print("SDLFILES",[(r['name'],r['revision']) for r in json.loads(apk.read('assets/runtime/manifest.json'))['components'] if 'sdl' in r['name'].lower()])
+    print('BUNDLED', [n for n in apk.namelist() if re.search('SDL|sdl|license.*[Aa]dreno|[Tt]urnip.*[Bb]ionic.*txt',n)][:30])
