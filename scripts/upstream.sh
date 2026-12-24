@@ -15,3 +15,6 @@ checkout_vortek_sources() {
   bash runtime/scripts/checkout-component.sh winlator-app \
     https://github.com/brunodev85/winlator-app.git e113da42beefc39c69c8944b27c19c3703bfa856
 }
+
+modern_url=https://github.com/JICA98/Bachata-S4/releases/download/v0.2.0/bachatas4-0.2.0-release.apk
+modern_sha=b9407f65e3d474e650402de5296d75f7cd25e1f5f3d50cd02e73c61dbdc46a3b

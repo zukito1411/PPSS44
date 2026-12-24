@@ -15,6 +15,9 @@ if [[ ! -d staging ]]; then
     echo "$runtime_sha  build/core.apk" | sha256sum -c -
     python3 scripts/runtime.py build/core.apk
 fi
+curl -fLsS --retry 4 "$modern_url" -o build/modern.apk
+echo "$modern_sha  build/modern.apk" | sha256sum -c -
+python3 scripts/modern.py build/modern.apk staging
 python3 scripts/check-engines.py staging/assets-runtime
 mkdir -p "$android/app/src/main/assets/runtime" "$android/core/runtime/src/main/jniLibs"
 cp -a staging/jniLibs/. "$android/core/runtime/src/main/jniLibs/"
