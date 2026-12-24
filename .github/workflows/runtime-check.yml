@@ -1,0 +1,20 @@
+name: Check upstream Android runtime
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ci/runtime-check.py'
+      - '.github/workflows/runtime-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare public ARM64 package requirements
+        run: python3 ci/runtime-check.py
