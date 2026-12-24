@@ -28,15 +28,20 @@ with download("v41.zip","https://github.com/StevenMXZ/Adreno-Tools-Drivers/relea
         if n.endswith(".so"): native(n, v.read(n))
 with download("android.apk","https://github.com/JICA98/Bachata-S4/releases/download/v0.2.8/bachatas4-0.2.8-release.apk",
               "484c11d66e236a62b2e88e9c6013bd4eaa50dcf1793ad62594aad9bfadab3b9f") as apk:
+    print("NATIVE",json.loads(apk.read("assets/runtime/native-runtime.json")))
     for n in apk.namelist():
-        if n.startswith("lib/arm64-v8a/"): native(n, apk.read(n))
-        if n.startswith("assets/") and (re.search(r"bionic|runtime|driver|vulkan|shadps4|turnip|bachata|15000",n,re.I) or apk.getinfo(n).file_size>4000000):
-            print("ASSET",n,apk.getinfo(n).file_size)
-            if n.endswith("/manifest.json"): print("VERSION",apk.read(n)[:260])
-            if n.endswith(".zip"):
-                with ZipFile(BytesIO(apk.read(n))) as z:
-                    for p in z.namelist():
-                        if re.search(r"shadps4|bionic|vulkan|bachata",p,re.I) or z.getinfo(p).file_size>5000000:
-                            print("MEMBER",p,z.getinfo(p).file_size)
-                            blob=z.read(p)
-                            if blob[:4]==b"\x7fELF": native(p,blob)
+        if n.endswith(".dex") and n.startswith("classes"):
+            keys=set(re.findall(rb'[\x20-\x7e]{4,140}',apk.read(n)))
+            for k in sorted(keys):
+                if re.search(rb'bionic|BACHATA_VULKAN|bachata_native|BACHATA/|linker64|^--bachata|^--native|BACHATA_NATIVE|NativeRuntime|[aA]drenotools', k):
+                    print('API',k.decode())
+        if n.endswith(("native_runtime.so","custom_vulkan.so")):
+            blob=apk.read(n)
+            Path("native.so").write_bytes(blob)
+            info=subprocess.check_output(["readelf","-hW","-lW","--dyn-syms","native.so"],text=True)
+            for l in info.splitlines():
+                if re.search(r'Entry point|interpreter|Java_|JNI_OnLoad|bachata|^.*\bmain$',l):
+                    print("SYM",l[:300])
+            for line in sorted(set(re.findall(rb'[\x20-\x7e]{4,180}',blob))):
+                if re.search(rb'BACHATA/|BACHATA_NATIVE|adrenotools|libbachata|DRIVER_DIR|^.*HELLO |^.*READY |^.*SURFACE |^.*FRAME |bachata-socket|BACHATA_VULKAN_LOAD|^.*VK_DRIVER|^[^ ]*bionic.*[.](so|txt)|^.*[Bb]achata.*[Bb]ionic|^.*[Bb]achata.*[Vv]ulkan.* ',line):
+                    print("IPC",line.decode())
