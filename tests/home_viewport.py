@@ -29,12 +29,10 @@ def check_layout(frame, height):
 
 def test_home():
     with TemporaryDirectory() as tmp, sync_playwright() as playwright:
-        path = sys.argv[1] if len(sys.argv) == 2 else "build/PPSS44-unsigned.apk"
+        path = sys.argv[1] if len(sys.argv) == 2 else "build/owner/PPSS44-0.2.8-owner-unsigned.apk"
         with ZipFile(path) as apk:
             prefix = "assets/ppss44/" if "assets/ppss44/home.js" in apk.namelist() else "assets/"
-            for name in ("index.html", "home.css", "home.js", "logo.png", "profile.js"):
-                if name == "profile.js" and prefix + name not in apk.namelist():
-                    continue
+            for name in ("index.html", "home.css", "home.js", "logo.png", "guide.js"):
                 Path(tmp, name).write_bytes(apk.read(prefix + name))
         host = Path(tmp, "host.html")
         host.write_text('<!DOCTYPE html><iframe width="900" height="0" src="index.html"></iframe>')

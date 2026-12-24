@@ -42,6 +42,36 @@ public final class PpsDeck extends WebView {
     private volatile int revision;
     private Object back;
     private boolean handlingBack;
+    private String axisKey;
+    private long repeatAt;
+
+    public static boolean available() {
+        // A disabled WebView must never block access to the upstream dashboard.
+        return WebView.getCurrentWebViewPackage() != null;
+    }
+
+    @Override public boolean onGenericMotionEvent(android.view.MotionEvent event) {
+        if (!ready || !isFocused() || !hasWindowFocus() ||
+            !event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK)) {
+            return super.onGenericMotionEvent(event);
+        }
+        float x = event.getAxisValue(android.view.MotionEvent.AXIS_X);
+        float y = event.getAxisValue(android.view.MotionEvent.AXIS_Y);
+        if (Math.max(Math.abs(x), Math.abs(y)) < .5f) {
+            axisKey = null;
+            return super.onGenericMotionEvent(event);
+        }
+        String key = Math.abs(x) > Math.abs(y) ? (x > 0 ? "ArrowRight" : "ArrowLeft")
+                                               : (y > 0 ? "ArrowDown" : "ArrowUp");
+        long now = event.getEventTime();
+        boolean first = !key.equals(axisKey);
+        if (first || now >= repeatAt) {
+            send("key", key);
+            axisKey = key;
+            repeatAt = now + (first ? 365 : 155);
+        }
+        return true;
+    }
 
     // The v0.2.8 importer also issues GAME-<uuid> IDs. Keep each ID a single
     // safe navigation segment and resolve actions against the live library.
@@ -126,8 +156,21 @@ public final class PpsDeck extends WebView {
         }
     }
 
+    private void controllerStatus() {
+        boolean connected = false;
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && d.supportsSource(android.view.InputDevice.SOURCE_GAMEPAD)) {
+                connected = true;
+                break;
+            }
+        }
+        send("controller", connected ? "connected" : "");
+    }
+
     private void refresh() {
         if (!ready || nav == null || !isAttachedToWindow()) return;
+        controllerStatus();
         int batch = ++revision;
         JSONArray list = new JSONArray();
         try {
@@ -218,6 +261,7 @@ public final class PpsDeck extends WebView {
         id0 game = games.get(id);
         if (game == null) return;
         switch (command) {
+            case "gameCompat": e82.c(nav, "compatibility/" + id); break;
             case "play":
                 if (game.i) session.g(game);
                 else e82.c(nav, "details/" + id);
@@ -253,6 +297,7 @@ public final class PpsDeck extends WebView {
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
+        if (focused) controllerStatus();
         updateBackHandler();
     }
 

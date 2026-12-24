@@ -1,56 +1,41 @@
-<img src="app/assets/logo.png" alt="PPSS44" width="104">
+<img src="app/assets/logo.png" alt="PPSS44" width="88">
 
-# PPSS44
+# PPSS44 · Bachata S4 v0.2.8
 
-PPSS44 is a landscape Android PS4 emulator with a blue wave home screen and a horizontal row of square game covers. **Start** opens the game in the same app. There is no launcher handoff or second emulator to install.
+This branch reworks the [original Bachata S4 GitHub release](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8) in place. It builds one **unsigned APK for the Bachata owner**. Older PPSS44 releases use a different engine or identity. The owner build keeps `com.bachatas4.android.github`, version code `26121411` and version name `0.2.8`. It needs the official release signature before it can be installed and tested.
 
-[Android releases](https://github.com/zukito1411/PPSS44/releases/latest) · [Android builds](https://github.com/zukito1411/PPSS44/actions/workflows/android.yml)
+[Owner handoff and test plan](docs/OWNER.md) · [Build artifacts](https://github.com/zukito1411/PPSS44/actions/workflows/android.yml) · [Comparison script](scripts/compare.py)
 
-## Which build to use
+![PPSS44 home on a landscape phone](docs/previews/home.jpg)
 
-| | PPSS44 standalone | v0.2.8 for upstream signing |
-| --- | --- | --- |
-| Intended use | Regular installable release | Owner review and signing only |
-| Android package | `space.co.ppss44.integrated` | `com.bachatas4.android.github` |
-| Signing | Existing PPSS44 certificate | Bachata GitHub release signer required |
-| Engine | [v0.1.7 ARM64/FEX](https://github.com/The412Banner/Bachata-S4/releases/tag/v0.1.7) | Complete [Bachata S4 v0.2.8 GitHub edition](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8) |
-| Graphics | System via Vortek and six Linux ARM64 driver packages | Original v0.2.8 runtime and driver selection |
-| Scope | PS4 with the v0.2.8 PS4 settings catalog. Some newer options may have no effect on this core. | Upstream PS4 and experimental PS5 support, including Bionic and frame generation where supported |
+The original [PPSS44 tile rail, wave and logo](https://github.com/zukito1411/PPSS44/tree/5154359713a51f07f9565f6f1759a6d96832d3ef/app/assets) are wired to the existing game's library, file picker and launch view model. The home page runs locally. No external emulator, download at launch or new app permission is required. The dashboard uses touch, the D-pad, the left stick, A/B, L1/R1 and Start. A disabled Android WebView leaves the native home available.
 
-The v0.2.8 PS4 runtime reported “host identity check failed” on builds signed by PPSS44. Its host checks are intact. The independent release uses the public Android source and matching runtime from the same v0.1.7 build. Both variants use the PPSS44 logo and home layout.
+| Game options | Settings |
+| --- | --- |
+| ![Game actions](docs/previews/game.jpg) | ![Play tab](docs/previews/settings.jpg) |
+| **First launch after setup** | **Settings guide** |
+| ![Empty library](docs/previews/first-launch.jpg) | ![Guide](docs/previews/guide.jpg) |
 
-## Before updating
+Previews show the actual packaged HTML and CSS rendered in Chromium with sample library metadata. No game, cover pack, progress file or sample library is bundled. Native settings, drivers, dialogs and game detail screens use the upstream Compose code with a shared PPSS44 color palette and updated wording. Other theme choices remain available.
 
-Back up saves and settings. The standalone app keeps its package and update certificate. It opens a separate game database and settings store to avoid downgrading the newer database. Existing PS4 folders under `files/games/<title ID>` can appear directly. You may need to link other folders again, reselect drivers and reapply preferences. Keep your backups until you have confirmed the game loads your progress.
+## Reproduce the owner build
 
-1. Install the signed ARM64 APK on Android 12 or newer. Select **Add a game**.
-2. Link a local extracted folder with `eboot.bin` and `sce_sys/param.sfo`, or import a copy. Direct access can require Android’s broad **All files access** permission. For narrower access, use **Copy folder** or **Import PKG**.
-3. Select a game and press **Start**. Complete setup if prompted. System uses the phone’s Vulkan driver through the experimental Vortek transport.
-4. For custom drivers, use **Settings → Graphics drivers** or the game's **Options** menu. Install a compatible Linux ARM64 driver, then select it. Turnip targets Adreno and PanVK targets supported Mali devices. Android Bionic driver ZIPs cannot load in this build.
-5. Use **Save Data** for local game backups. Games, firmware and save files are separate.
-
-## Development
-
-The main workflow compiles the Android frontend from [the pinned source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47). It checks the runtime archive, loader, Vortek revisions and APK contents before signing. [The runtime pins](scripts/upstream.sh) specify the source, core distribution and v0.2.8 data archive. The v0.2.8 APK supplies the independent build’s catalog and compatible driver assets only.
-
-On Linux with JDK 17, Node.js, Python 3.10+, Git, curl and the Android command-line tools available under `ANDROID_HOME`, use a clean checkout.
+Use Linux, JDK 21, Node.js 22, Python 3.12, curl, Android SDK build tools 36.0.0 and platform 35. Set `ANDROID_HOME` to the SDK root. The assembly script can install the SDK packages if the Android command-line tools and accepted licenses are already present.
 
 ```sh
 bash scripts/check.sh
 bash scripts/assemble.sh
-python3 scripts/verify.py build/PPSS44-unsigned.apk
+python3 -m pip install playwright==1.56.0
+python3 -m playwright install --with-deps --only-shell chromium
+apk=build/owner/PPSS44-0.2.8-owner-unsigned.apk
+python3 tests/home_viewport.py "$apk"
+python3 tests/dashboard.py "$apk" build/owner/previews
 ```
 
-With Playwright for Python and Chromium installed, run `python3 tests/home_viewport.py build/PPSS44-unsigned.apk` to check the packaged dashboard. Test actual gameplay, saves, controller input and driver selection on an ARM64 device before relying on a build.
+The script verifies the release APK hash, its public certificate fingerprint and Apktool 3.0.3. It modifies presentation resources and a fixed set of UI classes, assembles the dashboard with D8, restores the original binary manifest and payload, then aligns and compares the unsigned output with the original. The first run requires network access. For an offline assembly, prepopulate `build/bachata-0.2.8.apk` and `build/apktool-3.0.3.jar` and install the SDK packages first. The separate Node test accepts a pinned local `DOM_LIB`.
 
-### Owner signing for the v0.2.8 variant
+Each push to `main` or `ppss44/**` runs the owner workflow. It produces the APK, SHA256SUMS, comparison JSON, handoff and dashboard screenshots in one Actions artifact. ZIP timestamps can vary between builds. Compare the checksum supplied with that particular artifact. The workflow has read-only repository access, uses no signing secrets and does not publish unsigned APKs as installable releases. Earlier standalone source files remain for history and are outside this build.
 
-The separate **PPSS44-0.2.8-owner-unsigned** artifact contains an aligned APK and SHA256SUMS. It is not installable. The owner can reproduce it with `bash scripts/assemble-owner.sh` and review the changes before using their own signing system. Never provide private signing material to this project. The PPSS44 release job cannot sign or publish this variant.
+## Project credits
 
-After signing, run `python3 scripts/verify_owner.py path/to/signed.apk`. The verifier checks alignment, package contents and the public signing certificate fingerprint of Bachata S4 v0.2.8. This variant shares the Bachata GitHub edition’s application ID, version code and data location. Installing it with the matching signature can replace an existing Bachata installation. It cannot update a PPSS44-signed installation. Approval and a valid signature alone do not establish game compatibility.
-
-## Credits and licensing
-
-Credit for the original emulator and frontend belongs to Bachata S4, shadPS4 and their contributors. PPSS44 has no affiliation with Sony or PPSSPP. See [COPYING](COPYING), [source notices](https://github.com/The412Banner/Bachata-S4/blob/e688ce36b5a8c7339c2619b3b29f171ca933ed47/NOTICE.android-runtime.md), [Bachata S4](https://github.com/JICA98/Bachata-S4), [ARM64 sources](https://github.com/zenithblue-oss/shadps4-arm64) and [PS5 core](https://github.com/JICA98/bachata-s5-core). The included components retain their respective licenses.
-
-Keep the PPSS44 signing backup draft private. Access to it permits signing PPSS44 updates. Restrict repository write access and review workflow changes before publishing.
+The [Bachata S4 authors](https://github.com/JICA98/Bachata-S4), [PS4 ARM64 contributors](https://github.com/zenithblue-oss/shadps4-arm64) and [Bachata S5 contributors](https://github.com/JICA98/bachata-s5-core) retain their respective credits. See [the presentation notice](presentation/NOTICE.txt), [COPYING](COPYING) and the original notices in the APK.

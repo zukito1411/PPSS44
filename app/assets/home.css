@@ -139,3 +139,60 @@ html,body{overscroll-behavior:none} #rail{touch-action:pan-y}
 .sheet .actions{margin:.85em 0 .4em}
 .sheet h2{overflow-wrap:anywhere}
 #rail .tile,.game{touch-action:manipulation}
+
+/* Constrain the two lists separately on short landscape displays. */
+.quick{padding-top:0}
+.quick .split{grid-template-columns:minmax(8em,24%) minmax(0,1fr);gap:3vw}
+.quick .right,.quick .side{padding-top:.38em;scroll-padding:.5em}
+.quick .navItem{padding:.75em .9em;min-height:3.35em;font-size:1.08em}
+.quick .here{color:white;font-weight:600}
+.quick h2{font-size:1.72em;margin:.02em 0 .35em}
+.quick .list{margin:0;gap:.53em}
+.quick .listItem{min-height:4.42em;background:linear-gradient(106deg,#0b468eb8,#103c8e70);padding:.72em 1.15em}
+.quick .listItem b{font-size:1.14em}
+.quick .listItem small{font-size:.96em}
+.quick .listItem>.symbol{color:#80e7ff}
+.quick .listItem:focus,.quick .navItem:focus,.button:focus{background-color:#198ff066}
+#overlay .close{flex:none}
+.sheet>.between{gap:.6em}
+.sheet h2{min-width:0}
+.sheet p,.detail p{overflow-wrap:anywhere}
+.detail p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet.gameSheet{width:min(75vw,42em)}
+.gameSheet .actions{display:grid;grid-template-columns:1fr 1fr}
+.gameSheet .button{justify-content:flex-start;padding:.72em 1.25em;gap:.85em}
+.sheet.manual{height:calc(91 * var(--vh));width:86vw;display:flex;flex-direction:column;overflow:hidden;padding:1.05em 1.55em}
+.manual>.between{margin-bottom:.6em}
+.guide{display:flex;flex-direction:column;min-height:0;flex:1}
+.guide input{flex:none}
+.filters{display:flex;gap:.46em;overflow:auto;flex:none;padding:.65em .3em}
+.filters button{flex:none;font-size:.92em;padding:.5em .94em;border-radius:2em;background:#b7e9ff18}
+.filters button[aria-pressed=true]{background:#d5f6ff;color:#05245a}
+#results{overflow:auto;padding:0 .7em .5em 0;overflow-wrap:anywhere}
+#results article{padding:.8em .1em;border-bottom:1px solid var(--line)}
+#results b{font-size:1.06em}
+#results p{margin:.15em 0;color:#e2f3ff}
+#results small{color:var(--cyan)}
+@media(max-aspect-ratio:1.56/1){
+ .word{font-size:1.16rem} .clock{font-size:.85em} #status{display:none}
+ .quick .split{grid-template-columns:24% 1fr}
+ .quick .navItem{padding:.6em;font-size:1em}
+ .collection h2{font-size:1.42em}
+ .collection .actions{font-size:.9em}
+ .gameSheet .button{padding:.68em .8em}
+ .sheet.manual{width:93vw}
+}
+@media(max-height:310px){
+ .quick .listItem{min-height:3.6em;padding:.5em .9em}
+ .sheet.manual{padding:.6em 1.15em}
+ .manual>.between{margin-bottom:.22em}
+ .filters{padding:.42em}
+}
+
+/* Keep the primary action legible in every focus and hover state. */
+.gameSheet .primary{grid-column:1/-1}
+.gameSheet .primary,.primary:focus,.primary:hover{color:#062656;background:#e6faff}
+.gameSheet .primary:focus,.primary:hover{background:#baf4ff}
+#status:empty{display:none}
+#status span{display:none}
+@media(max-height:365px){.sheet.gameSheet{padding:.85em 1.3em}.gameSheet .button{padding:.49em 1em}.gameSheet .actions{gap:.45em}}

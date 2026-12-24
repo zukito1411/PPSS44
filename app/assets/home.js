@@ -32,7 +32,7 @@ function send(cmd,id=""){
  if(window.Deck)window.Deck.send(cmd,id);
  else toast("Open PPSS44 on Android to use this option.");
 }
-const state={games:[],still:matchMedia("(prefers-reduced-motion:reduce)").matches,clock24:false};
+const state={category:"play",games:[],still:matchMedia("(prefers-reduced-motion:reduce)").matches,clock24:false};
 let page="home",index=0,returnFocus=null,toastTimer,scrollTarget=0;
 // Use the Android view's proportions even if WebView reports a zero CSS height.
 let viewRatio=0;
@@ -66,6 +66,7 @@ function modal(title,html){
 function closeModal(){
  $("#overlay").hidden=true;$("#overlay").innerHTML="";updateBack();
  if(returnFocus?.isConnected)focusEl(returnFocus);returnFocus=null;
+ if(state.refreshOnClose){state.refreshOnClose=false;if(page==="home")homeScreen();else if(page==="collection")collection();}
 }
 function focusEl(el){if(el){el.focus({preventScroll:true});if(!el.classList.contains("tile"))el.scrollIntoView({block:"nearest",inline:"nearest"});}}
 function titles(){
@@ -83,7 +84,7 @@ const renderArt=(g,picture)=>picture&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$
 const footerButton=(act,label,ic)=>`<button data-action="${act}">${icon(ic)}${label}</button>`;
 function footer(){
  let home=page==="home",game=home&&titles()[index]?.game;
- $("footer").innerHTML=`<div class="row">${home?footerButton("activate","Select","dot"):footerButton("back","Back","back")}${game?footerButton("saves-"+game.id,"Save Data","save")+footerButton("game-"+game.id,"Options","menu"):footerButton(home?"sources":"guide",home?"Add game":"Help",home?"plus":"help")}</div><button data-action="settings" class="tag">${icon("chip")}${game?game.platform:"PPSS44"} &nbsp;·&nbsp; Settings</button>`;
+ $("footer").innerHTML=`<div class="row">${home?footerButton("activate","Select","dot"):footerButton("back","Back","back")}${game?footerButton("saves-"+game.id,"Save Data","save")+footerButton("game-"+game.id,"Options","menu"):footerButton(home?"sources":"guide",home?"Add game":"Help",home?"plus":"help")}</div>${page==="settings"?footerButton("reference","Settings guide","help"):'<button data-action="settings" class="tag">'+icon("chip")+(game?game.platform:"PPSS44")+' &nbsp;·&nbsp; Settings</button>'}`;
 }
 function homeScreen(){
  const list=titles();index=Math.max(0,Math.min(index,list.length-1));
@@ -115,7 +116,7 @@ function choose(n,instant=false){
  footer();
 }
 function collection(){
- $("main").innerHTML=`<section class="pane"><div class="between"><h2>Game library</h2><div class="actions">${b("add","Add a game","plus","primary")}${b("sources","More options","menu")}</div></div>
+ $("main").innerHTML=`<section class="pane collection"><div class="between"><h2>Game library</h2><div class="actions">${b("add","Add a game","plus","primary")}${b("library","Manage games","menu")}</div></div>
  ${state.games.length?`<div class="shelf">${state.games.map(g=>`<button data-action="game-${g.id}" class="game"><div data-game="${g.id}" class="cover ${g.id==="CUSA15000"&&!g.art?"maxi":color(g.id)}">${artFor(g)}</div><span>${esc(g.title)}</span><small>${g.id}</small></button>`).join("")}</div>`:`<div class="list">${row("sources","Add your first game","Pick a game folder or import a copy.","plus")}${row("guide","How to get started","Add games and adjust settings.","help")}</div>`}</section>`;
  focusEl($(".game")||$("main .primary"));footer();
 }
@@ -124,30 +125,64 @@ function show(next){
  $("#nav").innerHTML=[["home","Home","home"],["collection","Library","library"],["settings","Settings","settings"]].map(([id,label,ic])=>`<button data-action="${id}" class="${id===page?"active":""}">${icon(ic)}${label}</button>`).join("");
  if(page==="home")homeScreen();else if(page==="collection")collection();else settings();
 }
-function settings(){
- $("main").innerHTML=`<section class="pane"><h2>Quick settings</h2><div class="list">
- ${row("native","All settings","Performance, controls, display, themes and more.","tune")}
- ${row("drivers","Graphics drivers","Install a ZIP or select a driver for this device.","chip")}
- ${row("downloads","Downloads","View transfers and installation progress.","arrow")}
- ${row("compatibility","Compatibility","Browse game reports and recommended setups.","pad")}
- ${row("profile","Profile","View your activity and trophies.","home")}
- ${row("friends","Friends","Open your friends list.","pad")}
- ${row("allTrophies","Trophies","See trophy progress across games.","check")}
- ${row("allPatches","Patches","Browse the full patch list.","tune")}
- ${row("notifications","Notifications","See recent updates.","menu")}
- ${row("guide","Getting started","Controls, folders and graphics drivers.","help")}
- </div></section>`;
- focusEl($("main .listItem"));footer();
+const groups={
+ play:["Play","pad",[
+ ["native","All settings","Adjust the picture, speed, sound and controls for all games.","tune"],
+ ["drivers","Graphics drivers","Install a driver ZIP, then select it for the matching engine.","chip"],
+ ["compatibility","Compatibility","Check game reports and suggested settings.","display"]]],
+ games:["Games","library",[
+ ["library","Manage games","Open the full library and manage installed games.","library"],
+ ["downloads","Downloads","Check transfers and installation progress.","arrow"],
+ ["allPatches","Patches","Find available changes for your games.","tune"],
+ ["allTrophies","Trophies","See what you’ve earned across games.","check"]]],
+ profile:["Profile","home",[
+ ["profile","My profile","View your activity and progress.","home"],
+ ["friends","Friends","See your friends list.","pad"],
+ ["notifications","Notifications","Read recent updates.","menu"]]],
+ help:["Help","help",[
+ ["reference","Settings guide","Find a setting by name, technical term or symptom.","settings"],
+ ["guide","Getting started","Add games and choose graphics drivers.","folder"],
+ ["controls","Controller shortcuts","Move through the dashboard without touching the screen.","pad"]]]
+};
+function settings(keepSide=false){
+ const [title,ic,items]=groups[state.category];
+ $("main").innerHTML=`<section class="pane quick"><div class="split">
+ <div class="side">${Object.entries(groups).map(([id,[label,image]])=>`<button class="navItem ${state.category===id?"here":""}" aria-pressed="${state.category===id}" data-action="group-${id}">${icon(image)}${label}</button>`).join("")}</div>
+ <div class="right"><h2>${title}</h2><div class="list">${items.map(x=>row(...x)).join("")}</div></div></div></section>`;
+ focusEl(keepSide?$(".side .here"):$("main .listItem"));footer();
+}
+function reference(){
+ modal("Settings guide",`<div class="guide"><input id="lookup" type="search" autocomplete="off" placeholder="Search settings, e.g. sound, blurry, GPU" aria-label="Search settings">
+ <div class="filters"></div><div id="results" tabindex="0"></div></div>`);
+ $(".sheet").classList.add("manual");
+ const topics=["All","Picture","Sound","Controls","System","Troubleshooting","PS5"];
+ $(".filters").innerHTML=topics.map((t,i)=>`<button data-action="topic-${i}" aria-pressed="${i===0}">${t}</button>`).join("");
+ $("#lookup").addEventListener("input",explain);
+ explain();focusEl($(".filters button"));
+}
+function explain(){
+ const topic=$(".filters [aria-pressed=true]").textContent;
+ const words=$("#lookup").value.toLowerCase().trim().split(/\s+/);
+ const entries=window.PPSS44Guide||[];
+ const matches=entries.filter(([group,key,title,help])=>
+  (topic==="All"||group===topic)&&words.every(w=>(group+" "+key+" "+title+" "+help).toLowerCase().includes(w)));
+ const results=$("#results");
+ const intro=topic==="All"&&!words[0]?`<article><b>One game or all games?</b><p>Use All settings for every game. To change one, highlight its tile and open Options → Game settings. Use main setting returns it to your usual choice.</p></article>
+ <article><b>Android or Linux?</b><p>Choose Native Bionic for Android drivers or glibc for Linux drivers. Installing a ZIP adds it to your list. Select it to start using it.</p></article>`:"";
+ results.innerHTML=intro+matches.map(([group,key,title,help])=>`<article><b>${esc(title)}</b><p>${esc(help)}</p><small>${esc(group)} · ${esc(key)}</small></article>`).join("")+(matches.length?"":"<p>No matches. Try a shorter word or choose All.</p>");
+ results.scrollTop=0;
 }
 function gameOptions(g){
  let id=g.id;
  modal(g.title,`<p>${g.platform} · ${id} · ${summary(g)}</p><div class="actions">
  ${b("play-"+id,g.installed?"Start":"Open","start","primary")}
  ${b("details-"+id,"Game details","menu")}
+ ${b("compat-"+id,"Compatibility","display")}
  ${b("gamesettings-"+id,"Game settings","settings")}
  ${b("saves-"+id,"Save Data","save")}
  ${b("patches-"+id,"Patches","tune")}
  ${b("trophies-"+id,"Trophies","dot")}</div>`);
+ $(".sheet").classList.add("gameSheet");
 }
 function action(a){
  if(!a)return;
@@ -161,11 +196,15 @@ function action(a){
  ${row("add","Add a game","Pick a game folder or a PKG file.","folder")}
  ${row("library","Manage games","Open the full game library.","library")}
  ${row("downloads","Downloads","Check installation progress.","arrow")}</div>`);break;
+ case "group":if(groups[arg]){state.category=arg;settings(true);}break;
+ case "reference":reference();break;
+ case "topic":for(const el of $$(".filters button"))el.setAttribute("aria-pressed",String(el.dataset.action===a));explain();break;
  case "game":if(g)gameOptions(g);break;
  case "play":
   if(!g)break;
   if(!g.installed){closeModal();send("details",arg);break;}
   closeModal();send("play",arg);break;
+ case "compat":if(g){closeModal();send("gameCompat",arg);}break;
  case "gamesettings":case "saves":case "patches":case "details":case "trophies":
   if(g){closeModal();send(key,arg);}break;
  case "add":case "library":case "drivers":case "native":case "friends":case "allTrophies":case "allPatches":case "downloads":case "notifications":case "profile":case "compatibility":
@@ -199,7 +238,8 @@ window.receive=(type,data)=>{
   for(const id of thumbnails.keys())if(!games.some(g=>g.id===id))thumbnails.delete(id);
   const target=previous?"play-"+previous:pref("selection");
   index=Math.max(0,titles().findIndex(t=>t.act===target));
-  if(page!=="settings")show(page);
+  if(page!=="settings"&&$("#overlay").hidden)show(page);
+  else if(page!=="settings")state.refreshOnClose=true;
   break;
  }
  case "cover":{
@@ -214,6 +254,7 @@ window.receive=(type,data)=>{
   }
   break;
  }
+ case "controller":$("#status").innerHTML=data==="connected"?icon("pad"):"";break;
  case "key":keys(data);break;
  case "error":toast(data);break;
  }
@@ -227,8 +268,13 @@ function keys(key){
   action(pages[(pages.indexOf(page)+(key==="PageDown"?1:2))%3]);return;
  }
  if(key==="Options"&&!dialog&&page==="home"&&titles()[index].game){action("game-"+titles()[index].game.id);return;}
- if(key==="Enter"){if(cur?.tagName==="BUTTON")cur.click();else if(page==="home"&&!dialog)action("activate");return;}
+ if(key==="Enter"){if(cur?.tagName==="BUTTON")cur.click();else if(cur?.tagName==="INPUT")focusEl($(".filters [aria-pressed=true]"));else if(page==="home"&&!dialog)action("activate");return;}
  if(!key.startsWith("Arrow"))return;
+ if(dialog&&$("#results")&&cur?.closest(".filters")&&(key==="ArrowDown"||(key==="ArrowUp"&&$("#results").scrollTop>0))){
+  $("#results").scrollBy(0,(key==="ArrowDown"?1:-1)*$("#results").clientHeight*.72);return;
+ }
+ if(!dialog&&page==="settings"&&cur?.closest(".side")&&key==="ArrowRight"){focusEl($(".right button"));return;}
+ if(!dialog&&page==="settings"&&cur?.closest(".right")&&key==="ArrowLeft"){focusEl($(".side .here"));return;}
  if(!dialog&&page==="home"&&(cur?.classList.contains("tile")||cur===document.body)){
    if(key==="ArrowLeft"||key==="ArrowRight")choose(index+(key==="ArrowRight"?1:-1));
    else focusEl(key==="ArrowUp"?$("nav .active"):$("footer button"));
@@ -257,5 +303,7 @@ document.addEventListener("keydown",e=>{
  if(["Enter","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","PageUp","PageDown","Options"].includes(e.key)){e.preventDefault();keys(e.key);}
 });
 window.addEventListener("resize",layout);
-$("#status").innerHTML=icon("pad")+"<span></span>";
+document.addEventListener("focusin",e=>{
+ if(e.target===document.querySelector("#lookup"))document.body.classList.remove("pad");
+});
 backdrop();clock();setInterval(clock,12000);show("home");

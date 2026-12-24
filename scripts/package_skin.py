@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
 CATALOGS = {"runtime-settings/shadps4.json": 95, "runtime-settings/ps5.json": 19}
-HOME = ("index.html", "home.css", "home.js", "logo.png")
+HOME = ("index.html", "home.css", "home.js", "logo.png", "guide.js")
 SHELL = {"AndroidManifest.xml", "resources.arsc", "classes.dex"}
 NOTICE = "assets/licenses/PPSS44/"
 
@@ -29,6 +29,26 @@ def settings(name, data):
     return (json.dumps(rows, indent=2, ensure_ascii=False) + "\n").encode()
 
 
+def guide():
+    """Read-only index generated from the same text that goes into native settings."""
+    items = []
+    for path in CATALOGS:
+        for line in Path("presentation",Path(path).stem + ".txt").read_text().splitlines():
+            key, title, help_text = line.split("|")
+            section = key.split(".")[0]
+            topic = {
+                "ps5": "PS5", "gpu": "Picture", "audio": "Sound", "input": "Controls",
+                "vulkan": "Troubleshooting", "log": "Troubleshooting", "debug": "Troubleshooting",
+                "windowsguestredzoneprotection": "Troubleshooting",
+            }.get(section, "System")
+            if key == "general.volume_slider":
+                topic = "Sound"
+            if key.startswith("vulkan.pipeline") or key == "vulkan.gpu_id":
+                topic = "Picture"
+            items.append([topic, key, title, help_text])
+    return ("window.PPSS44Guide=" + json.dumps(items, ensure_ascii=False) + ";\n").encode()
+
+
 def check_roundtrip(before, after):
     """Reject any unplanned code differences after Android bytecode assembly."""
     def files(root):
@@ -41,6 +61,11 @@ def check_roundtrip(before, after):
         a, b = (before / path).read_bytes(), (after / path).read_bytes()
         if a == b:
             continue
+        if path.name == "th.smali":
+            # Apktool places the .line marker before a branch label at the same address.
+            # Keep every instruction and branch target in the comparison.
+            a,b = (b"\n".join(l for l in data.splitlines() if l.strip()
+                     and not l.lstrip().startswith(b".line ")) for data in (a,b))
         if path.name == "SDLActivity.smali":
             # The assembler elides redundant zero initializers in SDL's static fields.
             fields = rb"(?m)^(\.field (?:public|protected) static [\w$]+:[^\n= ]+) = (?:false|null|0x0)$"
@@ -56,7 +81,7 @@ def package(source, shell, presentation, dest):
         for z in (base, ui):
             for entry in z.infolist():
                 name = entry.filename
-                is_ui = name in SHELL or name.startswith("res/")
+                is_ui = (name in SHELL and name != "AndroidManifest.xml") or name.startswith("res/")
                 if is_ui != (z is ui) or signature(name) or entry.is_dir():
                     continue
                 if name in CATALOGS:
@@ -68,7 +93,8 @@ def package(source, shell, presentation, dest):
                 with z.open(entry) as src, out.open(info, "w") as dst:
                     shutil.copyfileobj(src, dst, 1024 * 1024)
         for name in HOME:
-            out.write(Path("app/assets", name), "assets/ppss44/" + name, compress_type=ZIP_DEFLATED)
+            data = guide() if name == "guide.js" else Path("app/assets", name).read_bytes()
+            out.writestr("assets/ppss44/" + name, data, compress_type=ZIP_DEFLATED)
         out.write(presentation, "classes2.dex", compress_type=ZIP_STORED)
         out.write("presentation/NOTICE.txt", NOTICE + "NOTICE.txt", compress_type=ZIP_DEFLATED)
         out.write("COPYING", NOTICE + "COPYING", compress_type=ZIP_DEFLATED)

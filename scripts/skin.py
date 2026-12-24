@@ -106,7 +106,14 @@ def home(smali):
     route = smali / "th.smali"
     route.write_text(replace(route.read_text(),
         "invoke-static/range {v0 .. v10}, Lf60;->c(Le82;Lzv1;Lut3;Ls51;Lt54;ZZLze4;Lkr0;Lv91;I)V",
-        "invoke-static {v0, v1, v2, v3, v9}, LPpsDeck;->show(Le82;Lzv1;Lut3;Ls51;Lv91;)V"))
+        """invoke-static {}, LPpsDeck;->available()Z
+    move-result p0
+    if-eqz p0, :cond_2
+    invoke-static {v0, v1, v2, v3, v9}, LPpsDeck;->show(Le82;Lzv1;Lut3;Ls51;Lv91;)V
+    goto :goto_0
+    :cond_2
+    invoke-static/range {v0 .. v10}, Lf60;->c(Le82;Lzv1;Lut3;Ls51;Lt54;ZZLze4;Lkr0;Lv91;I)V
+    :goto_0"""))
     # Only consume keys if the new home view is actually focused.
     main = smali / "com/bachatas4/android/MainActivity.smali"
     original = "    invoke-static {p1}, Lc91;->e(Landroid/view/KeyEvent;)Z"

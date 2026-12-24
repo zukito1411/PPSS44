@@ -1,5 +1,5 @@
 Only this game\'s profile will be changed. Global settings are not modified.|These changes apply to this game only. Your other games keep their settings.
-Standard FEX-Emu translation: TSO enabled, multiblock JIT, mtrack SMC checks, 5,000 max instructions.|Start here. FEX checks for changes to game code and works in blocks of up to 5,000 instructions.
+Standard FEX-Emu translation: TSO enabled, multiblock JIT, mtrack SMC checks, 5,000 max instructions.|Start here for a balance of speed and stability. The emulator checks when a game changes its own code.
 Strict synchronization: Vector TSO enabled, strict split locks, single-block compilation, 1,000 max instructions.|Try this if a game freezes or crashes. Stricter memory checks and smaller blocks can slow it down.
 Maximum throughput: SMC checks disabled, 10,000 max instructions per block, multiblock JIT, dynamic L1 cache.|Tries larger blocks and skips checks for changes to game code. This may improve speed or cause crashes.
 Highest FPS|Favor speed
@@ -20,7 +20,7 @@ Maximum number of guest x86 instructions compiled together in a single basic blo
 Dynamic L1 Instruction Cache|Quick code lookup (L1)
 Allocates dynamic L1 code cache structures for fast lookup of translated blocks.|Keep a quick lookup table so the CPU can find code it has already translated.
 Import Vulkan driver|Install a graphics driver
-Choose a verified driver ZIP. Importing does not select it automatically.|Choose a trusted ZIP for your GPU. After installing, select the driver to use it.
+Choose a verified driver ZIP. Importing does not select it automatically.|Use an Android ZIP for Native Bionic or a Linux ZIP for glibc. Select the driver after installing it.
 System Vulkan|Phone driver (Vulkan)
 Select Vulkan Driver|Choose a graphics driver
 GPU & Vulkan Drivers|Graphics drivers
@@ -29,3 +29,10 @@ Don\'t show the diagnostic report popup when manually exiting a session.|Skip th
 Import a Lossless Scaling DLL to enable LSFG 2\u00d7.|Choose the DLL from your copy of Lossless Scaling to enable LSFG 2x.
 Keep Bachata open while this finishes.|Keep PPSS44 open while this finishes.
 About Bachata S4|About Bachata S4, the engine behind PPSS44
+Invert horizontal axis of the left stick|Swap left and right on the left stick
+Invert vertical axis of the left stick|Swap up and down on the left stick
+Invert horizontal axis of the right stick|Swap left and right on the right stick
+Invert vertical axis of the right stick|Swap up and down on the right stick
+Not configured \u2014 required to decrypt trophy catalogue XML|A trophy key is needed to read the list of PS4 trophies.
+Configured \u00b7 catalogues can be reconciled without launching games|Key saved. Trophy lists can now update without starting a game.
+Stored key can\'t be read \u00b7 clear it and enter it again|The saved key is unreadable. Clear it and enter it again.

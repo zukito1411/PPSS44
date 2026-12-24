@@ -10,7 +10,7 @@ Disc / Dump|Game files
 Touch Input|Touch controls
 Runtime|Game engine
 GPU Compatibility|Graphics compatibility
-Enable multi-slot staging for Mali + Vortek freeflight.|Let Mali prepare several graphics transfers at once when using Vortek.
+Enable multi-slot staging for Mali + Vortek freeflight.|Only for Mali graphics with Vortek. Leave this off on Snapdragon phones.
 Keep the Adreno GPU at maximum clock during emulation.|Ask supported Adreno chips to stay at full speed during play. This can increase heat and battery use.
 Insert generated frames between real ones (ZeroFG or LSFG).|ZeroFG or LSFG adds frames to smooth motion. The game still runs at its original speed.
 PKG extraction location|Install games to
@@ -18,7 +18,7 @@ Save newly extracted games to app storage or a folder on your device or SD card.
 Capture an asynchronous screenshot on unlock|Take a screenshot when you earn a trophy.
 Show metadata for locked hidden trophies|Show the names and details of secret trophies.
 Emulation is active; changes apply on next launch.|Restart the game to use these changes.
-INHERITED|DEFAULT
+INHERITED|FROM MAIN
 OVERRIDDEN|CUSTOM
 Inherit Global|Use main setting
 Your choice re-tints the entire dashboard in real time \u2014 including glow, focus rings and particles.|Preview the highlights around games, buttons and menus as you choose a theme.
@@ -36,3 +36,14 @@ Stick Dead Zone|Ignore small stick movements
 Trigger Threshold|Trigger sensitivity
 Run games directly from storage|Play from a folder
 Choose a game folder or a PS4/PS5 .pkg package.|Choose a game folder or a PS4 or PS5 PKG file.
+Invert Axes|Reverse stick directions
+Gyro aiming and motion input|Tilt the controller to aim in supported games.
+Haptic feedback during gameplay|Feel the controller vibrate during play.
+No games installed yet. Import a game to see its storage footprint here.|Install a game to see how much space it uses.
+Storage Breakdown|Storage use
+Space used by installed games and free device storage.|See how much space games use and how much is left.
+Confirm PKG import|Install this game package?
+Selected package|Package file
+Auto-Map|Match buttons
+Canonical|Original order
+DLC sets|Add-on sets

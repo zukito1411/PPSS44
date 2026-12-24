@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a review artifact for the upstream release signer. Never sign it with the PPSS44 key.
 set -euo pipefail
-source scripts/upstream.sh
+source scripts/owner-source.sh
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
 tools="$ANDROID_HOME/build-tools/36.0.0"
 platform="$ANDROID_HOME/platforms/android-35/android.jar"
@@ -28,8 +28,12 @@ fetch "$source_apk" "$modern_url" "$modern_sha"
 fetch "$tool" https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar \
     dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423
 
+"$tools/apksigner" verify --print-certs "$source_apk" > "$work/upstream-cert"
+grep -Fx 'Signer #1 certificate SHA-256 digest: a1d6e9aa7b3ff5ae3354f082b133b4d37b156be8aeaf704b0bfaaaee625761ee' "$work/upstream-cert"
 java -jar "$tool" d --no-assets -o "$work/app" "$source_apk"
+cp -R "$work/app/smali" "$work/pristine"
 python3 scripts/skin.py "$work/app"
+python3 scripts/paths.py "$work/pristine" "$work/app/smali"
 java -Djava.awt.headless=true presentation/Icons.java "$work/app"
 mkdir "$work/java" "$work/dex" "$work/bindings"
 # Resolve the existing v0.2.8 view models at compile time. The bindings
@@ -52,5 +56,6 @@ apk=PPSS44-0.2.8-owner-unsigned.apk
 "$tools/zipalign" -P 16 -f 4 "$work/unsigned.apk" "$target/$apk"
 "$tools/zipalign" -c -P 16 4 "$target/$apk"
 python3 scripts/verify_owner.py "$target/$apk" --unsigned
+python3 scripts/compare.py "$source_apk" "$target/$apk" "$target/comparison.json"
 (cd "$target" && sha256sum "$apk" > SHA256SUMS)
 echo "Ready for owner review and signing. The unsigned file cannot be installed."

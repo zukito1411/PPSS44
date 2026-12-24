@@ -61,9 +61,11 @@ sync([ps5,ps4]);assert.equal(q(".chosen").dataset.game,ps5.id);
 key("PageDown");assert.ok(q(".shelf"));assert.ok(back);
 tap("game-"+ps4.id);key("Escape");assert.ok(back);assert.ok(q(".shelf img"));
 key("PageDown");tap("native");last("settings");
-for (const option of ["drivers","downloads","compatibility","friends","profile","notifications","allPatches","allTrophies"]){
- tap(option);last(option);
+for(const [group,options] of Object.entries({play:["drivers","compatibility"],games:["library","downloads","allPatches","allTrophies"],profile:["friends","profile","notifications"]})){
+ tap("group-"+group);
+ for(const option of options){tap(option);last(option);}
 }
+tap("group-help");tap("controls");key("Escape");tap("guide");key("Escape");
 key("Escape");assert.equal(back,false);assert.equal(q(".chosen").dataset.game,ps5.id);
 ({q,tap,receive}=setup());
 sync([ps4,ps5]);assert.equal(q(".chosen").dataset.game,ps5.id);
