@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Android UI overlay baseline and verified release runtime are pinned independently.
+# The old source pins are for standalone legacy tools only. The release uses modern_url and modern_sha.
 upstream=The412Banner/Bachata-S4
 revision=e688ce36b5a8c7339c2619b3b29f171ca933ed47
 runtime_url=https://github.com/JICA98/Bachata-S4/releases/download/v0.1.8/bachatas4-0.1.8-release.apk

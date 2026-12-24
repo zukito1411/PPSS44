@@ -68,19 +68,15 @@ grep -F "Signer #1 certificate SHA-256 digest: $cert" "$work/result"
 python3 scripts/verify.py "dist/$apk"
 (cd dist && sha256sum "$apk" > SHA256SUMS && sha256sum -c SHA256SUMS)
 cat > "$work/notes" <<NOTES
-Standalone experimental build for ARM64 phones running Android 12 or later. Install the APK and open Add a game for first-time setup. Use games you own. Game files and personal saves are separate.
+This independent PPSS44 build uses the complete [Bachata S4 v0.2.8 GitHub edition](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8) with a PPSS44 dashboard theme, logo and simpler English settings descriptions. Requires ARM64 Android 12 or later.
 
-Start opens the linked folder directly. The full file check runs only when linking a folder. Existing links and saves stay in place.
+**Before updating an older PPSS44 installation**, export important saves and keep your settings backups. You may need to select existing game folders and drivers again. PPSS44-only shortcuts, presets and the extra V41 package are no longer bundled.
 
-Open **Settings → Graphics drivers** to install and select a driver. All 11 Bachata S4 v0.2.8 packages and PPSS44’s V41 are included. Use **Options → Graphics driver** to override the global selection for one game.
+Follow setup, then use **Add a game** to select your own game folder or PKG. Open **Settings → Drivers** to select a graphics driver. Installing a ZIP and selecting it are separate steps. Use a game's settings to customize it individually.
 
-Choose **Add a game → Play from folder** to use an extracted local game without copying it. Select the folder holding eboot.bin. Android may request All files access, which grants broad read and write access to shared storage. Use **Import a copy** if you prefer to keep that off.
+The emulator, game library, profiles, frame generation, patches, saves and launches use Bachata's original implementation. Device and edition limits still apply. Online features that require the official app signature may be unavailable.
 
-**PS4 settings** uses the v0.2.8 catalog. **Performance** includes FEX CPU options and ZeroFG frame generation. Settings backups and saved game progress have separate controls.
-
-Both PS4 engines come from [Bachata S4 v0.2.8](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8). PPSS44 retains its own home screen and adapts the v0.1.7 Android interface. Game support and performance vary.
-
-[PPSS44 source and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [ARM64 core](https://github.com/zenithblue-oss/shadps4-arm64) · [Bachata S4 source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47)
+[PPSS44 changes and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Bachata S4](https://github.com/JICA98/Bachata-S4/tree/v0.2.8) · [PS4 core](https://github.com/zenithblue-oss/shadps4-arm64) · [PS5 core](https://github.com/JICA98/bachata-s5-core)
 
 Signer SHA-256 $cert
 NOTES

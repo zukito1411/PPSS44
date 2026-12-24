@@ -1,52 +1,46 @@
 #!/usr/bin/env bash
+# Use one complete upstream release. No legacy overlay, loader or additional drivers.
 set -euo pipefail
 source scripts/upstream.sh
-root=$PWD
+: "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
+tools="$ANDROID_HOME/build-tools/36.0.0"
+platform="$ANDROID_HOME/platforms/android-35/android.jar"
+if [[ ! -x "$tools/d8" || ! -f "$platform" ]]; then
+    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;36.0.0' 'platforms;android-35'
+fi
+
 mkdir -p build
-checkout_upstream build/engine
-(
-    cd build/engine
-    git submodule update --init --recursive externals/winlator-app
-    checkout_vortek_sources
-    git submodule update --init externals/sdl3
-    test "$(git -C externals/sdl3 rev-parse HEAD)" = d5af35e3fbb5bb6555ed00e69740d52af2a4e877
-)
-android=build/engine/android/BachataS4
-if [[ ! -d staging ]]; then
-    curl -fLsS --retry 4 "$runtime_url" -o build/core.apk
-    echo "$runtime_sha  build/core.apk" | sha256sum -c -
-    python3 scripts/runtime.py build/core.apk
-fi
-curl -fLsS --retry 4 "$modern_url" -o build/modern.apk
-echo "$modern_sha  build/modern.apk" | sha256sum -c -
-python3 scripts/modern.py build/modern.apk staging
-python3 scripts/check-engines.py staging/assets-runtime
-mkdir -p "$android/app/src/main/assets/runtime" "$android/core/runtime/src/main/jniLibs"
-cp -a staging/jniLibs/. "$android/core/runtime/src/main/jniLibs/"
-cp -a staging/assets-runtime/. "$android/app/src/main/assets/runtime/"
-curl -fsSL --retry 4 "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_Gen8_V41.zip" -o build/Turnip_Gen8_V41.zip
-echo "7de273e2f306beaa3134d64e922f15ddd0a4a841a062e81b1d8a4877b4ae6906  build/Turnip_Gen8_V41.zip" | sha256sum -c -
-python3 scripts/release_catalog.py build/modern.apk "$android" build/Turnip_Gen8_V41.zip
-python3 integration/overlay.py build/engine
-# Provide the Java side of SDL 3.5.0 for JNI_OnLoad and audio callbacks.
-sdl=build/engine/externals/sdl3
-mkdir -p "$android/app/src/main/java/org/libsdl"
-cp -r "$sdl/android-project/app/src/main/java/org/libsdl/app" "$android/app/src/main/java/org/libsdl/"
-cp "$sdl/LICENSE.txt" "$android/app/src/main/assets/licenses/SDL.txt"
-python3 scripts/notice.py build/modern.apk "$android/app/src/main/assets/licenses"
-export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-yes | sdkmanager --licenses >/dev/null 2>&1 || true
-sdkmanager --install 'build-tools;36.0.0' 'ndk;30.0.14904198' 'cmake;3.22.1'
-sdkmanager --list | grep -E 'platforms;android-37' || true
-if ! sdkmanager --install 'platforms;android-37.0'; then
-    sdkmanager --install 'platforms;android-37'
-fi
-# Let AGP locate the major/minor SDK package using the Android repository metadata.
-cd "$android"
-num=${GITHUB_RUN_NUMBER:-1}
-export PPSS44_DRIVERS="$PWD/app/src/main/assets/drivers"
-bash gradlew :core:runtime:testDebugUnitTest --tests '*RuntimeProcessLauncherTest*' --tests '*ReleaseProfileTest*' \
-    :feature:drivers:testDebugUnitTest :feature:settings:testDebugUnitTest --tests '*ProfileTransferTest*' --tests '*SettingsViewModelTest*' --tests '*RawConfigViewModelTest*' \
-    :app:assembleFdroidRelease --no-daemon --stacktrace \
-    "-PVERSION_NAME=0.2.$num" "-PVERSION_CODE=$((20000+num))"
-python3 "$root/scripts/bionic.py" "$root/build/modern.apk" app/build/outputs/apk/fdroid/release/*.apk "$root/build/PPSS44-unsigned.apk"
+work=$(mktemp -d build/skin.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+fetch() {
+    local name=$1 url=$2 expected=$3
+    if [[ ! -f "$name" ]]; then
+        curl -fsSL --retry 4 "$url" -o "$work/download"
+        echo "$expected  $work/download" | sha256sum -c -
+        mv "$work/download" "$name"
+    fi
+    echo "$expected  $name" | sha256sum -c -
+}
+
+source_apk=build/bachata-0.2.8.apk
+tool=build/apktool-3.0.3.jar
+fetch "$source_apk" "$modern_url" "$modern_sha"
+fetch "$tool" https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar \
+    dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423
+
+java -jar "$tool" d --no-assets -o "$work/app" "$source_apk"
+python3 scripts/skin.py "$work/app" "${GITHUB_RUN_NUMBER:-1}"
+java -Djava.awt.headless=true presentation/Icons.java "$work/app"
+mkdir "$work/java" "$work/dex"
+java com.sun.tools.javac.Main -source 11 -target 11 -cp "$platform" -d "$work/java" presentation/Wave.java
+"$tools/d8" --release --min-api 31 --lib "$platform" --output "$work/dex" \
+    "$work/java/space/co/ppss44/Wave.class"
+
+java -jar "$tool" b "$work/app" -o "$work/shell.apk"
+java -jar "$tool" d -r --no-assets -o "$work/roundtrip" "$work/shell.apk"
+python3 scripts/package_skin.py "$source_apk" "$work" "$work/unsigned.apk"
+"$tools/aapt" dump badging "$work/unsigned.apk" > "$work/badging"
+grep -F "package: name='space.co.ppss44.integrated' versionCode='$((20000 + ${GITHUB_RUN_NUMBER:-1}))'" "$work/badging"
+grep -F "application-label:'PPSS44'" "$work/badging"
+grep -F "launchable-activity: name='com.bachatas4.android.MainActivity'" "$work/badging"
+mv "$work/unsigned.apk" build/PPSS44-unsigned.apk

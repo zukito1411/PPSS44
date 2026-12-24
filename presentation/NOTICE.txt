@@ -1,0 +1,18 @@
+PPSS44 is an independent Android presentation of Bachata S4 v0.2.8.
+The PPSS44 project modified the app identity, artwork, theme, tiles and
+on-screen explanations. The original application and emulator work are
+by the Bachata S4 authors and their upstream contributors. This build
+uses the GitHub edition and is signed independently by PPSS44.
+
+PPSS44 changes and build instructions
+https://github.com/zukito1411/PPSS44
+Bachata S4 GitHub edition, GPL-2.0-or-later
+https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8
+https://github.com/JICA98/Bachata-S4/blob/v0.2.8/NOTICE.android-runtime.md
+PS4 core and runtime
+https://github.com/zenithblue-oss/shadps4-arm64
+PS5 core, GPL-2.0-only
+https://github.com/JICA98/bachata-s5-core
+
+Other components retain their original licenses. See the included license
+files and the original author's credits inside the application.

@@ -1,0 +1,31 @@
+Only this game\'s profile will be changed. Global settings are not modified.|These changes apply to this game only. Your other games keep their settings.
+Standard FEX-Emu translation: TSO enabled, multiblock JIT, mtrack SMC checks, 5,000 max instructions.|Start here. FEX checks for changes to game code and works in blocks of up to 5,000 instructions.
+Strict synchronization: Vector TSO enabled, strict split locks, single-block compilation, 1,000 max instructions.|Try this if a game freezes or crashes. Stricter memory checks and smaller blocks can slow it down.
+Maximum throughput: SMC checks disabled, 10,000 max instructions per block, multiblock JIT, dynamic L1 cache.|Tries larger blocks and skips checks for changes to game code. This may improve speed or cause crashes.
+Highest FPS|Favor speed
+Max Stability|Favor stability
+Manually configure memory ordering, split lock traps, compilation limits, and caching parameters.|Adjust how FEX handles game code and memory. Change one option at a time to see what helps.
+Custom FEX Options|Advanced CPU settings (FEX)
+Emulates x86 TSO memory model ordering on ARM64. Required by most multi-threaded game engines.|Keep memory changes in the order the game expects. Many games need this to work correctly.
+Extends TSO memory order fences to vector/SIMD load and store instructions.|Apply the same memory rules to groups of values processed together. This can help with crashes.
+Emits ARM64 load-acquire / store-release half-barriers where possible instead of full fences.|Use lighter checks where possible to reduce the cost of keeping memory in order.
+Strict In-Process Split Locks|Strict memory updates
+Accurately emulates atomic operations crossing cache line boundaries to prevent memory tearing.|Keep other tasks from seeing a partial update when the CPU writes across two cache lines.
+Self-Modifying Code (SMC) Checks|Watch for code changes (SMC)
+mtrack intercepts writes to code pages using page tracking. none disables tracking for maximum speed.|Keep mtrack on if the game changes its code while running. Turning it off can cause crashes.
+Multiblock Compilation|Translate blocks together
+Enables JIT compilation of multiple basic blocks into single compilation units.|Process several sections of game code together. Try turning this off if a game becomes unstable.
+Max Instructions Per Block (MaxInst)|Block size (MaxInst)
+Maximum number of guest x86 instructions compiled together in a single basic block.|Set how many instructions FEX can translate at once. Smaller blocks may help with unstable games.
+Dynamic L1 Instruction Cache|Quick code lookup (L1)
+Allocates dynamic L1 code cache structures for fast lookup of translated blocks.|Keep a quick lookup table so the CPU can find code it has already translated.
+Import Vulkan driver|Install a graphics driver
+Choose a verified driver ZIP. Importing does not select it automatically.|Choose a trusted ZIP for your GPU. After installing, select the driver to use it.
+System Vulkan|Phone driver (Vulkan)
+Select Vulkan Driver|Choose a graphics driver
+GPU & Vulkan Drivers|Graphics drivers
+Hide diagnostic report on manual exit|Hide report when quitting
+Don\'t show the diagnostic report popup when manually exiting a session.|Skip the report when you quit a game yourself.
+Import a Lossless Scaling DLL to enable LSFG 2\u00d7.|Choose the DLL from your copy of Lossless Scaling to enable LSFG 2x.
+Keep Bachata open while this finishes.|Keep PPSS44 open while this finishes.
+About Bachata S4|About Bachata S4, the engine behind PPSS44

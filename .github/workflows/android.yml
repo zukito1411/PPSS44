@@ -3,39 +3,12 @@ on:
   push:
     branches: [main, 'ppss44/**']
   workflow_dispatch:
-    inputs:
-      rebuild_core:
-        description: Compile the ARM64 runtime from source instead of using the pinned runtime
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 jobs:
-  native:
-    if: inputs.rebuild_core == true
-    runs-on: ubuntu-24.04
-    container: debian:trixie
-    timeout-minutes: 170
-    steps:
-      - name: Install checkout prerequisites
-        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Compile shadPS4, FEX, Box64 and Vortek
-        run: bash scripts/build-runtime.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: native-runtime
-          path: staging/
-          if-no-files-found: error
-          retention-days: 1
-
   build:
-    needs: native
-    if: always() && !cancelled() && (needs.native.result == 'success' || needs.native.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -46,17 +19,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/download-artifact@v4
-        if: inputs.rebuild_core == true
-        with:
-          name: native-runtime
-          path: staging
-      - name: Check presets and save handling
-        run: bash scripts/check.sh
-      - name: Assemble the standalone ARM64 APK
+      - name: Apply the PPSS44 interface to Bachata S4 v0.2.8
         run: bash scripts/assemble.sh
       - name: Check runtime and Android entry points
         run: python3 scripts/verify.py build/PPSS44-unsigned.apk
@@ -72,7 +35,7 @@ jobs:
     concurrency:
       group: ppss44-android
       cancel-in-progress: false
-    needs: [native, build]
+    needs: build
     if: always() && !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'zukito1411/PPSS44'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

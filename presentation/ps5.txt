@@ -1,0 +1,19 @@
+ps5.output_resolution|Screen resolution|Choose the resolution the game sees for your screen. Lower it to reduce heat or save power.
+ps5.render_scale|Game resolution scale|Lower this to draw fewer pixels before the picture fills your screen. This can help speed but may blur or break some effects.
+ps5.shadow_scale|Shadow detail|Keep shadows at their original quality or lower their resolution with the rest of the picture.
+ps5.upscaler|How to enlarge the picture|Choose how to fill the screen when the game draws a smaller image.
+ps5.sharpness|Sharpening (RCAS)|Strengthen edges after enlarging the image. Reduce it if bright outlines appear.
+ps5.antialiasing|Smooth edges (SMAA)|Soften jagged edges. Turn this off if you need more speed.
+ps5.post_effect|Picture effect|Apply a filter to the finished picture.
+ps5.frame_generation|Frame generation|Show extra frames between the ones the game draws. Motion looks smoother without speeding up the game.
+ps5.present_mode|When to show frames|Mailbox shows the newest frame. Fifo displays frames in order. Immediate skips the wait and may split the picture.
+ps5.vblank_frequency|Game timing (Hz)|Set how often the simulated TV refreshes. Changing this can speed up or slow down some games.
+ps5.async_shaders|Prepare graphics in the background|Reduce pauses by letting objects appear when their shaders are ready. Turn it off if you prefer to wait for the full scene.
+ps5.mesh_shaders|How to draw 3D shapes|Auto checks your graphics driver. Native uses the GPU feature directly. Emulated simulates it.
+ps5.mesh_merge|Group similar drawing tasks|Combine compatible work when the engine simulates mesh shaders.
+ps5.state_cache|Skip repeated graphics commands|Avoid telling the driver to apply graphics settings that are already in use.
+ps5.tessellation|Draw extra surface detail|Try this if characters or terrain are missing. Some graphics drivers can crash with it enabled.
+ps5.readback_linear_images|Copy images back to the game|Try this for missing effects. Copying images from the GPU can slow the game down.
+ps5.skip_notice_screen|Skip startup notices|Skip opening logos and notices in games that support it.
+ps5.network_connected|Tell the game you are online|Report a network connection to the game. Online services still need to be available.
+ps5.environment|Advanced startup options|For testing only. Separate NAME=VALUE entries with commas. Leave blank for normal play.

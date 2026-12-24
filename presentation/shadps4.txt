@@ -1,0 +1,95 @@
+audio.audio_backend|How sound plays|Start with SDL. If sound crackles or disappears, try OpenAL and restart the game.
+audio.openal_hrtf|Spatial headphone sound (HRTF)|Controls how OpenAL positions sound around you in headphones. Leave it at the default for speakers.
+audio.openal_main_output_device|Speakers or headphones · OpenAL|Choose where you hear game sounds when using OpenAL. Auto follows your phone’s sound output.
+audio.openal_mic_device|Microphone · OpenAL|Chooses a microphone for games that support voice input. Leave on Auto if you don’t use one.
+audio.openal_output_mode|OpenAL speaker layout|Set how OpenAL sends sound to your speakers or headphones. Keep the default if you are unsure.
+audio.openal_padSpk_output_device|Gamepad sounds · OpenAL|Chooses where sounds meant for the controller speaker play. Some controllers have no speaker.
+audio.sdl_main_output_device|Speakers or headphones · SDL|Chooses where game sounds play with SDL. Keep Auto when switching between headphones and speakers.
+audio.sdl_mic_device|Microphone · SDL|Chooses a microphone for supported voice features. Leave on Auto for normal play.
+audio.sdl_padSpk_output_device|Gamepad sounds · SDL|Chooses where controller speaker effects play. Only affects games that send sound to the pad.
+debug.config_version|Settings file version|Tells the emulator how to read its settings. Changing this number can make settings load incorrectly.
+debug.debug_dump|Record extra details for testing|Writes files to help investigate faults. Leave off to save space and avoid extra work during play.
+debug.shader_collect|Collect graphics instructions|Keeps graphics instructions for inspection. Use only to investigate a drawing problem.
+general.addon_install_dir|Extra content folder|Where the emulator looks for add-ons. Changing the path can make installed content disappear from the game.
+general.big_picture_scale|Menu size inside the emulator|Changes the size of supported in-game menus. The PPSS44 Home screen and Settings use their own layout.
+general.big_core_affinity|Prefer faster CPU cores|Give the game and graphics tasks the fastest available cores. This can increase heat.
+general.connected_to_network|Tell the game you’re online|Changes the connection status the game sees. Online play still needs a working, supported service.
+general.console_language|Game language|Games with multiple languages can follow this choice. Use the language menu to set it by name.
+general.dev_kit_mode|Developer console mode|Makes the game see a console used for testing. Keep Auto for ordinary games.
+general.discord_rpc_enabled|Share playing status on Discord|Lets a supported Discord connection show what you’re playing. Leave off if you prefer privacy.
+general.enable_upnp|Automatic router setup|Lets supported network features ask your router to open connections. Leave off for offline games.
+general.extra_dmem_in_mbytes|Extra direct memory (MB)|Add to the direct memory available to a game. Larger values use more memory and can cause crashes.
+general.extra_fmem_in_mbytes|Extra flexible memory (MB)|Add to the flexible memory available to a game. Higher values can increase memory use on your phone.
+general.font_dir|Game text folder|Where the emulator looks for fonts. Keep Auto unless you have replacement fonts for missing letters.
+general.home_dir|Emulator data folder|Changes where the emulator looks for its files. Keep Auto so it can find your existing data.
+general.install_dirs|Installed game folders|Where the engine looks for installed games. Use Add a game to choose a new game folder.
+general.neo_mode|PS4 Pro mode|Lets supported games use their enhanced graphics mode. Try turning it off if play slows down.
+general.shad_net_enabled|Community network features|Enables supported shadNet connections. Leave off for offline play. This does not sign you into PlayStation Network.
+general.shadnet_server|Community server|Where shadNet connects. Only enter an address for a service you trust and use.
+general.shadnet_webapi_server|shadNet web service|The web address used by shadNet. Only change it if your service provides a different address.
+general.show_fps_counter|Show frames per second (FPS)|Shows how many frames the game draws each second. Compare the same scene before and after changing settings.
+general.show_splash|Show the startup picture|Displays a picture while a game starts. Hiding it won’t speed up the game itself.
+general.signaling_info|Multiplayer connection details|Helps supported games connect to other players. Leave this alone for offline games.
+general.sys_modules_dir|Console support files|Where the emulator looks for extra system files. A wrong folder can keep a game from starting.
+general.trophy_notification_duration|Trophy message length|How many seconds a trophy message stays on screen. Lower it if messages get in the way.
+general.trophy_notification_side|Trophy message position|Pick the left or right side to keep messages away from your health bar.
+general.trophy_popup_disabled|Hide trophy messages|Turn on to hide the pop-up when you earn a trophy. This only changes what you see.
+general.volume_slider|Game volume|Adjusts the sound inside the game. Start at 100 and lower it if the game is too loud.
+gpu.copy_gpu_buffers|Keep extra copies of graphics data|Try On if objects disappear or flicker. The extra copying can slow play or use more memory.
+gpu.direct_memory_access_enabled|Let graphics read memory directly|Can reduce copying. Try Off if you see broken objects, flashing graphics or freezes.
+gpu.dump_shaders|Save graphics files for testing|Writes graphics instructions to storage for developers. Leave Off for normal play. The graphics cache works separately.
+gpu.fsr_enabled|Enlarge the picture (FSR)|Try this if the picture looks soft after lowering the game resolution.
+gpu.full_screen|Use the full screen|Lets the game use the whole display area. Some games still have black bars to keep the right shape.
+gpu.full_screen_mode|How the game window fits|Fullscreen fills the display. Windowed uses a separate window. Borderless hides its edges. Android may ignore this.
+gpu.hdr_allowed|Allow brighter highlights (HDR)|Enables a wider range of brightness on supported screens. Turn off if colors look washed out.
+gpu.internal_screen_height|Picture height in pixels|Fewer pixels can reduce heat but soften the image. Pair 720 with width 1280, or 540 with 960. Some games choose their own size.
+gpu.internal_screen_width|Picture width in pixels|Try 1280 with height 720 to start. For less work, try 960 with height 540. Some games ignore this request.
+gpu.null_gpu|Stop drawing the game|For testing sound or startup without graphics. Leave off or you may get a blank screen.
+gpu.patch_shaders|Use custom graphics fixes|Allows special files to change how effects are drawn. Only use a fix made for your game and version.
+gpu.present_mode|When to show frames|Mailbox shows the latest frame. Fifo shows frames in order. Immediate may split the picture. FifoRelaxed lets late frames through.
+gpu.rcas_attenuation|Reduce sharpening|Higher values soften the sharpening effect. Try increasing this if edges look grainy or have bright outlines.
+gpu.rcas_enabled|Sharpen small details (RCAS)|Makes edges look clearer. Turn off if thin lines sparkle or text looks rough.
+gpu.readback_linear_images_enabled|Copy flat images back to the game|Try this if pictures inside the game are blank or outdated. Extra copies can cause pauses.
+gpu.readbacks_mode|Copy results back to the game|Controls when graphics results return to game memory. More copies can fix missing effects but slow the game.
+gpu.vblank_frequency|Game timing (Hz)|Some games tie their speed to this number. Raising it can make the game run too fast.
+gpu.window_height|Window height|Sets the height of the game window in pixels where supported. For smoother play, change Picture height instead.
+gpu.window_width|Window width|Sets the width of the game window in pixels. Android may choose the size automatically.
+input.background_controller_input|Keep reading buttons in the background|Lets the game receive gamepad presses while another window is active. Leave off to avoid accidental inputs.
+input.camera_id|Camera number|Selects a camera for supported games. Use Auto if your game doesn’t need a camera.
+input.cursor_hide_timeout|Mouse pointer delay|How long the pointer stays visible after you stop moving the mouse. Only applies when hiding it while idle.
+input.cursor_state|Show the mouse pointer|0 keeps it visible. 1 hides it when idle. 2 always hides it. Touch buttons are separate.
+input.default_controller_id|Preferred gamepad|Chooses which connected controller to use first. Try Auto if your controller changes.
+input.ime_accessibility_enabled|Typing assistance|Enables accessibility support in the game’s text entry screen where available.
+input.ime_url_mail_short_panel|Typing shortcuts|Shows shortcuts for website and email addresses in supported game keyboards.
+input.is_circle_enter|Use Circle to confirm|Changes which button confirms choices in supported menus. Try this if Circle and Cross feel reversed.
+input.motion_controls_enabled|Use tilt controls|Lets supported games respond to movement. Turn off if movement gets in the way.
+input.special_pad_class|Accessory type|Identifies a special controller to the game. Only change it for a supported accessory.
+input.usb_device_backend|USB accessory mode|0 uses a real device. 1, 2 and 3 simulate a Skylanders, Infinity or Dimensions toy accessory respectively.
+input.use_mice_as_mice|Treat a mouse as a mouse|Sends mouse movement directly to supported games. Leave Auto when using a controller.
+input.use_special_pad|Use a special controller|Tells the game you have a different kind of controller. Leave off for standard gamepads.
+input.use_unified_input_config|Share button settings|Uses a common control setup across games. Turn off only if you need separate layouts.
+log.append|Keep older reports in the same file|Adds new messages to an existing report. Files can grow if you keep recording.
+log.enable|Record what happens during play|Creates a troubleshooting report. Useful if a game crashes. Extra recording may slow play.
+log.filter|Which messages to record|Limits the report to specific topics. Keep Auto unless you have been given a filter.
+log.flush_level|Save urgent messages immediately|Choose which messages should reach the log file without waiting. More frequent writes can affect speed.
+log.max_skip_duration|Time between repeated messages|Limits how long identical messages stay hidden. Only useful when combining repeats.
+log.separate|Separate report files|Keeps reports apart so a problem is easier to find. More files may use more space.
+log.size_limit|Report size limit|Caps how large a report can grow. Keep Auto unless a report cuts off too soon.
+log.skip_duplicate|Combine repeated messages|Keeps identical messages from filling your reports. Useful for frequent warnings.
+log.sync|Write each message immediately|Can keep the last message before a crash, but writing so often may cause pauses.
+log.type|How reports are written|Async writes in the background. Sync writes as you play. Wincolor is for a desktop console.
+vulkan.gpu_id|Graphics chip number|Selects a graphics chip if more than one exists. Keep Auto on your phone. Change drivers in Graphics drivers.
+vulkan.pipeline_cache_archived|Store saved graphics work in an archive|Changes how reusable graphics files are stored. Keep Auto unless you’re fixing a storage problem.
+vulkan.pipeline_cache_enabled|Reuse graphics work (pipeline cache)|Keep graphics work for later to reduce stutter when you revisit a scene. Uses some storage.
+vulkan.renderdoc_enabled|Capture a frame for testing|Lets a developer inspect how a picture was drawn. Leave off for normal play.
+vulkan.vkcrash_diagnostic_enabled|Extra graphics crash reports|Collects more details when graphics fail. Use only while investigating a crash.
+vulkan.vkguest_markers|Label graphics work from the game|Helps developers trace a drawing problem back to game instructions. Leave off while playing.
+vulkan.vkhost_markers|Label graphics work on the phone|Adds labels to the phone’s graphics work for testing tools. Leave off for normal play.
+vulkan.vkvalidation_core_enabled|Check basic graphics rules|Checks common drawing mistakes. Extra checks slow games and need testing support.
+vulkan.vkvalidation_enabled|Run graphics checks|Enables extra testing for graphics errors. Leave off for smoother play.
+vulkan.vkvalidation_gpu_enabled|Check graphics work as it runs|Looks for errors on the graphics chip. This can be very slow and is meant for testing.
+vulkan.vkvalidation_sync_enabled|Check the order of graphics work|Looks for tasks that use an image too soon. Only turn on while investigating a fault.
+windowsguestredzoneprotection.windows_guest_red_zone_protection_mode|Windows memory protection|An advanced memory setting for Windows hosts. Keep the default on Android.
+gpu.display_mode|How the picture fits|Fit keeps the whole picture. Stretch fills your screen by changing its shape. Crop fills it by cutting off the edges.
+gpu.present_rb_swap|Fix reversed red and blue|Turn this on if red objects look blue and blue objects look red.
+gpu.fs_relaxed_precision|Faster color calculations (FP16)|Try this per game to reduce GPU work. Turn it off if gradients show lines, lights shimmer or colors look wrong.

@@ -1,0 +1,38 @@
+Choose the display language for the PPSS44 user interface.|Choose the language for menus and messages.
+System language reported to PS4/PS5 games during emulation.|Games that support this language can use it for text and voices.
+Automatically set the PS4/PS5 console language to match your selected app language.|Use the menu language for games too.
+Lock device to standard landscape or reverse landscape orientation.|Choose which way to hold your phone, or let the screen rotate.
+Bring your library to life|Add your first game
+Import your first game to start playing.|Choose a game folder or a PKG file to get started.
+Import game|Add a game
+Your PPSS44 library is empty. Import an extracted game folder or install a .pkg package.|Choose an extracted game folder or install a PKG file to start playing.
+Disc / Dump|Game files
+Touch Input|Touch controls
+Runtime|Game engine
+GPU Compatibility|Graphics compatibility
+Enable multi-slot staging for Mali + Vortek freeflight.|Let Mali prepare several graphics transfers at once when using Vortek.
+Keep the Adreno GPU at maximum clock during emulation.|Ask supported Adreno chips to stay at full speed during play. This can increase heat and battery use.
+Insert generated frames between real ones (ZeroFG or LSFG).|ZeroFG or LSFG adds frames to smooth motion. The game still runs at its original speed.
+PKG extraction location|Install games to
+Save newly extracted games to app storage or a folder on your device or SD card.|Choose where to unpack new PKG files. Games already installed stay where they are.
+Capture an asynchronous screenshot on unlock|Take a screenshot when you earn a trophy.
+Show metadata for locked hidden trophies|Show the names and details of secret trophies.
+Emulation is active; changes apply on next launch.|Restart the game to use these changes.
+INHERITED|DEFAULT
+OVERRIDDEN|CUSTOM
+Inherit Global|Use main setting
+Your choice re-tints the entire dashboard in real time \u2014 including glow, focus rings and particles.|Preview the highlights around games, buttons and menus as you choose a theme.
+Vulkan GPU Driver|Vulkan driver
+Install from Storage|Install from ZIP
+Driver Releases|Available drivers
+Starting engine\u2026|Getting your game ready…
+Any running emulations will be safely terminated.|This closes any game you have running. Save your progress first.
+PPSS44 will reload its environment.|PPSS44 will close and start again.
+Holding the Bachata button opens this menu on a real controller.|Hold the PS button on your controller to open this menu.
+CPU Affinity & Scheduling|CPU performance
+Big-Core Affinity|Prefer faster cores
+Pin Game:Main and GpuComm to the two highest-capacity CPU cores.|Use the two fastest CPU cores for the main game and graphics tasks.
+Stick Dead Zone|Ignore small stick movements
+Trigger Threshold|Trigger sensitivity
+Run games directly from storage|Play from a folder
+Choose a game folder or a PS4/PS5 .pkg package.|Choose a game folder or a PS4 or PS5 PKG file.
