@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // In the same package as the release's Compose navigation bindings.
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -10,6 +12,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
 import android.view.KeyEvent;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -40,10 +43,17 @@ public final class PpsDeck extends WebView {
     private ut3 session;
     private s51 addGame;
     private Object previous;
+    private boolean started;
     private boolean ready;
     private volatile int revision;
     private Object back;
     private boolean handlingBack;
+
+    // The v0.2.8 importer also issues GAME-<uuid> IDs. Keep each ID a single
+    // safe navigation segment and resolve actions against the live library.
+    private static boolean libraryId(String id) {
+        return id != null && !id.equals(".") && !id.equals("..") && id.matches("[A-Za-z0-9._-]+");
+    }
 
     // Same state subscription as the pinned dashboard. Compose owns the view.
     public static void show(e82 nav, zv1 library, ut3 session, s51 picker, v91 composer) {
@@ -61,7 +71,7 @@ public final class PpsDeck extends WebView {
                 for (Object item : titles) {
                     if (!(item instanceof id0)) continue;
                     id0 game = (id0) item;
-                    if (game.a != null && game.a.matches("[A-Z]{4}[0-9]{5}")) {
+                    if (libraryId(game.a)) {
                         view.games.put(game.a, game);
                     }
                 }
@@ -74,6 +84,9 @@ public final class PpsDeck extends WebView {
 
     private PpsDeck(Context context) {
         super(context);
+        // The Compose holder fills the screen, but the WebView also needs
+        // explicit bounds. Its absolutely positioned tiles have no intrinsic height.
+        setLayoutParams(new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
         setBackgroundColor(0xff052775);
         setFocusableInTouchMode(true);
         WebSettings settings = getSettings();
@@ -87,12 +100,30 @@ public final class PpsDeck extends WebView {
             @Override public void onPageFinished(WebView view, String url) {
                 if (!HOME.equals(url)) return;
                 ready = true;
+                syncViewport();
                 refresh();
                 requestFocus();
             }
         });
         addJavascriptInterface(new Bridge(), "Deck");
-        loadUrl(HOME);
+    }
+
+    // Wait for Android to lay out the view before starting the page. Send the
+    // measured ratio so CSS can size the deck in vw regardless of pixel density.
+    private void syncViewport() {
+        int width = getWidth(), height = getHeight();
+        if (!isAttachedToWindow() || width <= 0 || height <= 0) return;
+        if (!started) {
+            started = true;
+            loadUrl(HOME);
+        } else if (ready) {
+            send("viewport", Double.toString((double) height / width));
+        }
+    }
+
+    @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        if (width > 0 && height > 0) post(this::syncViewport);
     }
 
     private void send(String type, String value) {
@@ -183,7 +214,7 @@ public final class PpsDeck extends WebView {
         }
 
         @JavascriptInterface public void send(String command, String id) {
-            if (command == null || id == null || command.length() > 24 || id.length() > 9) return;
+            if (command == null || id == null || command.length() > 24) return;
             post(() -> {
                 if (!isAttachedToWindow() || !ready || nav == null || nav.d == null || !HOME.equals(getUrl())) return;
                 if (!id.isEmpty() && !games.containsKey(id)) return;
@@ -216,7 +247,9 @@ public final class PpsDeck extends WebView {
                 if (game.i) session.g(game);
                 else e82.c(nav, "details/" + id);
                 break;
-            case "official": official(activity, id); break;
+            case "official":
+                if (game.B != c81.g && id.matches("[A-Z]{4}[0-9]{5}")) official(activity, id);
+                break;
             case "gamesettings": case "saves": case "patches": case "details": case "trophies":
                 e82.c(nav, command + "/" + id);
                 break;
@@ -253,6 +286,7 @@ public final class PpsDeck extends WebView {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        post(this::syncViewport);
         requestFocus();
         updateBackHandler();
         refresh();

@@ -34,13 +34,20 @@ function send(cmd,id=""){
 }
 const state={games:[],still:matchMedia("(prefers-reduced-motion:reduce)").matches,clock24:false};
 let page="home",index=0,returnFocus=null,toastTimer,scrollTarget=0;
+// Use the Android view's proportions even if WebView reports a zero CSS height.
+let viewRatio=0;
+function layout(){
+ if(page==="home"&&$("#overlay").hidden&&$("#rail"))choose(index,true);
+}
 function pref(name,value){
  try{
   if(value===undefined)return localStorage.getItem("ppss44.deck."+name);
   localStorage.setItem("ppss44.deck."+name,value);
  }catch(_){}
 }
-function engine(g){return g.platform==="PS4"?pref("engine."+g.id):"local";}
+// A generated import ID belongs to this library alone.
+function canShareId(g){return g.platform==="PS4"&&/^[A-Z]{4}[0-9]{5}$/.test(g.id);}
+function engine(g){return canShareId(g)?pref("engine."+g.id):"local";}
 function summary(g){
  if(!g.installed)return "View details";
  if(engine(g)==="official")return "Bachata S4";
@@ -73,7 +80,7 @@ function titles(){
  {label:"Game library",act:"collection",sub:"Browse your games and open game options.",ic:"library",color:"indigo",caption:"Library"},
  {label:"Getting started",act:"guide",sub:"Learn how to play and what each setting does.",ic:"help",color:"coral",caption:"Help"}];
 }
-const color=id=>["indigo","teal","coral","purple","ink","blue"][Number(id.slice(-3))%6];
+const color=id=>["indigo","teal","coral","purple","ink","blue"][(Number(id.slice(-3))||0)%6];
 const thumbnails=new Map();
 const artFor=g=>renderArt(g,g.art||thumbnails.get(g.id));
 const renderArt=(g,picture)=>picture&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(picture)?`<img draggable="false" alt="" src="${picture}">`:g.id==="CUSA15000"?'<div class="mb"><em>MAXI</em><em>BOOST</em><i>ON</i></div>':`<strong>${esc(g.title.split(/\s+/).slice(0,2).map(t=>t[0]).join("").toUpperCase())}</strong>`;
@@ -102,7 +109,8 @@ function choose(n,instant=false){
    x.querySelector(".caption").innerHTML=yes?(icon("start")+(list[i].game?.installed?"Start":"Open")):(list[i].game?"":list[i].caption);
  });
  const rail=$("#rail"),current=$(".chosen");
- const tile=Math.min(innerHeight*.285,innerWidth*.15),gap=parseFloat(getComputedStyle(rail).getPropertyValue("gap"))||0;
+ const height=viewRatio?innerWidth*viewRatio:innerHeight;
+ const tile=Math.min(height*.285,innerWidth*.15),gap=parseFloat(getComputedStyle(rail).getPropertyValue("gap"))||0;
  const overflow=Math.max(0,(list.length+.3)*tile+(list.length-1)*gap-innerWidth*.854);
  const offset=Math.max(0,Math.min(overflow,(index-1)*(tile+gap)));
  rail.style.scrollBehavior=(instant||state.still)?"auto":"smooth";rail.scrollLeft=offset;
@@ -151,7 +159,7 @@ function gameOptions(g){
  let id=g.id;
  modal(g.title,`<p>${g.platform} · ${id} · ${summary(g)}</p><div class="actions">
  ${b("play-"+id,g.installed?"Start":"Open","start","primary")}
- ${g.platform==="PS4"&&g.installed?b("engine-"+id,"Launch options","pad"):""}
+ ${canShareId(g)&&g.installed?b("engine-"+id,"Launch options","pad"):""}
  ${b("details-"+id,"Game details","menu")}
  ${b("gamesettings-"+id,"Game settings","settings")}
  ${b("saves-"+id,"Save Data","save")}
@@ -161,7 +169,8 @@ function gameOptions(g){
 }
 function action(a){
  if(!a)return;
- const [key,arg]=a.split("-"),g=state.games.find(game=>game.id===arg);
+ const split=a.indexOf("-"),key=split<0?a:a.slice(0,split),arg=split<0?"":a.slice(split+1);
+ const g=state.games.find(game=>game.id===arg);
  switch(key){
  case "home":case "collection":case "settings":show(key);break;
  case "select":if(index===+arg)action("activate");else choose(+arg);break;
@@ -198,9 +207,17 @@ function action(a){
 }
 window.receive=(type,data)=>{
  switch(type){
+ case "viewport":{
+  const ratio=Number(data);
+  if(!Number.isFinite(ratio)||ratio<=0||ratio===viewRatio)break;
+  viewRatio=ratio;
+  document.documentElement.style.setProperty("--vh",ratio+"vw");
+  layout();
+  break;
+ }
  case "synced":{
   const previous=titles()[index]?.game?.id;
-  const games=JSON.parse(data).filter(g=>/^[A-Z]{4}[0-9]{5}$/.test(g.id));
+  const games=JSON.parse(data).filter(g=>typeof g.id==="string"&&/^[A-Za-z0-9._-]+$/.test(g.id)&&g.id!=="."&&g.id!=="..");
   for(const game of games)game.title=game.title||game.id;
   if(JSON.stringify(state.games)===JSON.stringify(games))return;
   state.games=games;
@@ -267,6 +284,6 @@ document.addEventListener("keydown",e=>{
  if(e.target.tagName==="INPUT"&&!["Enter","Escape","ArrowUp","ArrowDown"].includes(e.key))return;
  if(["Enter","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","PageUp","PageDown","Options"].includes(e.key)){e.preventDefault();keys(e.key);}
 });
-window.addEventListener("resize",()=>{if(page==="home"&&$("#overlay").hidden&&$("#rail"))choose(index,true);});
+window.addEventListener("resize",layout);
 $("#status").innerHTML=icon("pad")+"<span></span>";
 backdrop();clock();setInterval(clock,12000);show("home");

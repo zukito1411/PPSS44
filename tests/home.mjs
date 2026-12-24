@@ -25,6 +25,10 @@ const ps4={id:"CUSA15000",title:"Gundam Maxiboost ON",platform:"PS4",installed:t
 const ps5={id:"PPSA12345",title:"Second game",platform:"PS5",installed:true};
 const pending={id:"TEST00001",title:"<img src=x> Test",platform:"PS4",installed:false};
 assert.equal(q("h1").textContent,"Add a game");
+receive("viewport","0.46");
+assert.equal(q("html").style.getPropertyValue("--vh"),"0.46vw");
+for(const bad of ["0","NaN","-1","Infinity"])receive("viewport",bad);
+assert.equal(q("html").style.getPropertyValue("--vh"),"0.46vw");
 tap("activate");assert.ok(back);tap("library");last("library");assert.equal(back,false);
 tap("activate");tap("add");last("add");
 
@@ -73,4 +77,10 @@ key("Escape");assert.equal(back,false);assert.equal(q(".chosen").dataset.game,ps
 sync([ps4,ps5]);assert.equal(q(".chosen").dataset.game,ps5.id);
 key("ArrowLeft");tap("activate");last("official",ps4.id);
 sync([]);assert.equal(q("h1").textContent,"Add a game");
+const imported={...ps4,id:"GAME-b7f91ae1-a8a5-435c-bbb3-678235f1aac3",title:"Folder import"};
+sync([{id:".."}, {id:"../bad"},imported]);
+assert.equal(q(".chosen").dataset.game,imported.id);
+key("Options");assert.equal(q("[data-action=engine-"+imported.id+"]"),null);
+tap("gamesettings-"+imported.id);last("gamesettings",imported.id);
+tap("activate");last("play",imported.id);
 console.log("PASS: original tile rail, covers, library sync, navigation, per-game launches and native commands.");
