@@ -40,20 +40,17 @@ with download("android.apk","https://github.com/JICA98/Bachata-S4/releases/downl
         d=DEX(apk.read(n))
         for m in d.get_encoded_methods():
             c=m.get_class_name()
-            if c.startswith("Lorg/libsdl/") and (m.get_access_flags()&0x100):print("SDL",c,m.get_name(),m.get_descriptor())
             if not m.get_code():continue
-            code=[(i.get_name(),i.get_output()) for i in m.get_instructions()]
-            if c=="Le42;" and any("Map$Entry" in t for op,t in code):
-                print("ENV",c,m.get_name())
-                relevant=[i for i,(op,t) in enumerate(code) if "Map$Entry;" in t]
-                for idx,(op,t) in enumerate(code):
-                    if any(abs(i-idx)<19 for i in relevant):print("PAIR",idx,op,t[:175])
-            if c=='Ltu0;' and m.get_name()=='s':
-                for idx,(op,t) in enumerate(code):
-                    if 1765<=idx<=1800 or 1874<=idx<=1914 or 1931<=idx<=1942:print("CFG",idx,op,t[:210])
-            if any('"FEX_MAXINST"' in t for op,t in code) and c!="Ltu0;":
-                print("FEX",c,m.get_name(),[t for op,t in code if 'const-string' in op and len(t)<66][:50])
-    blob=apk.read("lib/arm64-v8a/libbachata_native_runtime.so")
-    print("SDLVER",sorted(set(re.findall(rb'\b(?:SDL[ -]?)?3\.[0-9]{1,2}\.[0-9]{1,2}\b',blob)))[:60])
-    print("SDLFILES",[(r['name'],r['revision']) for r in json.loads(apk.read('assets/runtime/manifest.json'))['components'] if 'sdl' in r['name'].lower()])
-    print('BUNDLED', [n for n in apk.namelist() if re.search('SDL|sdl|license.*[Aa]dreno|[Tt]urnip.*[Bb]ionic.*txt',n)][:30])
+            if c=='Lcom/bachatas4/android/service/EmulationService;' and m.get_name() in ("f","h"):
+                print("SESSION",c,m.get_name(),m.get_descriptor())
+                for idx,i in enumerate(m.get_instructions()):
+                    t=i.get_output()
+                    if i.get_name()=='const-string' or ('->' in t and re.search("Path|FilesDir|Dir\\(|File;->|getNative|LibraryDir",t)):
+                        print("PATH",idx,t[:190])
+            if c=="Lj60;" and m.get_name()=="w" and "Lb91;" in m.get_descriptor():
+                for idx,i in enumerate(m.get_instructions()):
+                    if i.get_name()=='const-string':print("OPT",idx,i.get_output()[:100])
+            if c=="Ltu0;" and m.get_name()=="s":
+                for idx,i in enumerate(m.get_instructions()):
+                    if 1912<=idx<=1933:print("RUNTIME",idx,i.get_name(),i.get_output()[:130])
+    print("NOTICE",apk.read("assets/licenses/mesa-turnip-main-27.0-bionic-NOTICE.txt")[:490])
