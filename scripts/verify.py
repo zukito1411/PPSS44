@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import prepare_bionic
 from zipfile import ZipFile
 
 import release_catalog
@@ -74,15 +75,23 @@ def verify(path):
         check(all(item in js for item in (b"powerPanel", b"optimized", b"performance", b"adreno", b"mali")), "Missing tuning UI")
         xml = apk.read("AndroidManifest.xml")
         for item in ("space.co.ppss44.integrated", "com.bachatas4.android.DeckActivity",
+                     "com.bachatas4.android.NativePlayerActivity", ":native_ps4",
                      "com.bachatas4.android.service.EmulationService"):
             check(item.encode() in xml or item.encode("utf-16le") in xml, item)
         for abi in ("libbachata_native_runtime.so", "libppss44_modern_loader.so"):
             check("lib/arm64-v8a/" + abi not in names, "Unexpected second host")
+        for name in prepare_bionic.LIBS:
+            prepare_bionic.check_engine(name, apk.read("lib/arm64-v8a/" + name))
+        check("assets/licenses/gen4-runtime/SOURCE.txt" in names, "Missing Gen4 notices")
+        for name in ("liblumen_android_dashboard.so", "liblumen_android_ps5.so"):
+            check("lib/arm64-v8a/" + name not in names, "Unexpected companion binary")
         dex = [apk.read(n) for n in names if re.fullmatch(r"classes\d*\.dex", n)]
         for cls in ("com/bachatas4/android/DeckActivity", "com/bachatas4/android/GameBoot",
                     "com/bachatas4/android/service/EmulationService", "space/co/ppss44/BootPlan",
                     "space/co/ppss44/PowerPlan", "space/co/ppss44/PhoneTuning",
                     "com/bachatas4/android/runtime/vortek/AndroidTurnip",
+                    "com/bachatas4/android/NativePlayerActivity", "it/gssoft/lumenemu/spike/RuntimeActivity",
+                    "org/libsdlgen4/app/SDLActivity", "org/libsdlgen4/app/SDLControllerManager",
                     "com/bachatas4/android/runtime/process/RuntimeProcessLauncher"):
             check(any(("L" + cls + ";").encode() in blob for blob in dex), cls)
         check(any(CLIENT.encode() in blob for blob in dex), "Vortek server expects a different client")

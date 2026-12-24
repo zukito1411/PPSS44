@@ -18,6 +18,7 @@ echo "$support_sha  build/support.apk" | sha256sum -c -
 (cd build/core && sha256sum -c SHA256SUMS)
 python3 scripts/handheld.py build/support.apk build/core "$android"
 python3 integration/overlay.py build/engine
+python3 scripts/prepare_bionic.py "$android" build/lumen
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 yes | sdkmanager --licenses >/dev/null 2>&1 || true
 sdkmanager --install 'build-tools;36.0.0' 'ndk;30.0.14904198' 'cmake;3.22.1'

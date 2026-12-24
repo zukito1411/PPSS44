@@ -55,11 +55,11 @@ grep -F "Signer #1 certificate SHA-256 digest: $cert" "$work/result"
 python3 scripts/verify.py "dist/$apk"
 (cd dist && sha256sum "$apk" > SHA256SUMS && sha256sum -c SHA256SUMS)
 cat > "$work/notes" <<NOTES
-Standalone PS4 emulator for ARM64 Android 12 and later. Includes a source-built shadPS4/FEX core, the PPSS44 home screen, direct folder play, backup ZIPs and six Linux graphics drivers. Back up important saves before updating.
+Standalone PS4 emulator for ARM64 Android 12 and later. Includes the Lumen Gen4 native Android PS4 runtime and the PPSS44 Linux shadPS4/FEX build. Back up saves before switching engines.
 
-Open **Settings → Performance**. Optimized is the starting mode. Balanced leaves more resources free. Performance requests extra buffering and memory, subject to phone limits. Auto checks the Vulkan device. Choose your phone driver, a Linux ARM64 driver or experimental Android Turnip on Adreno. For a game with sound but no picture, stop it, open **Options → Graphics driver** on its tile and select a different driver. To try a trusted Android Turnip package, use **Add driver ZIP**, tap **Select** and restart the game.
+Open **Options → Graphics driver** for your game. With an Android Turnip driver such as Gen8 V41 selected, **Game engine → Auto** uses Native Bionic on Android 13+ devices with 4 KB memory pages. Choose GLIBC for the built-in Gen8 v5. Native Bionic uses its own speed settings.
 
-Device compatibility, game startup and frame rates are unverified. [Source and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Upstream PS4 sources](https://github.com/The412Banner/Bachata-S4/tree/7f3b198189cc1522f06084f3b25909c9a57de598)
+[Native Android PS4 sources](https://github.com/gs-soft-it/lumen-emu/tree/v0.1.8-spike-fexlab) · Device compatibility, game startup and frame rates are unverified. [Source and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [Upstream PS4 sources](https://github.com/The412Banner/Bachata-S4/tree/7f3b198189cc1522f06084f3b25909c9a57de598)
 
 Signer SHA-256 $cert
 NOTES

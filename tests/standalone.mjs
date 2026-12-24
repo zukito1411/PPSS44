@@ -52,7 +52,7 @@ tap("plan-performance");
 assert.equal(calls.at(-1)[0],"power");
 assert.deepEqual(JSON.parse(calls.at(-1)[1]),{mode:"performance",family:"auto",cpu:true,gpu:true,ram:true});
 for(const part of ["cpu","gpu","ram"])tap("switch-"+part);
-tap("tab-graphics");tap("driverhelp");assert.match(q(".sheet").textContent,/Add driver ZIP/);tap("close");
+tap("tab-graphics");tap("driverhelp");assert.match(q(".sheet").textContent,/Add driver ZIP/);assert.match(q(".sheet").textContent,/Native Bionic/);tap("close");
 for(const family of ["adreno","mali","off","auto"]){
  tap("family-"+family);
  assert.deepEqual(JSON.parse(calls.at(-1)[1]),{mode:"performance",family,cpu:false,gpu:false,ram:false});

@@ -24,7 +24,14 @@ import com.bachatas4.android.GameBoot
     private suspend fun runSession(gameId: String, relativePath: String, vulkanDriver: RuntimeVulkanDriver) {
         val boot = GameBoot(this, gameId)
         try {
-            val result = runAttempt(gameId, relativePath, vulkanDriver, boot)
+            var result = runAttempt(gameId, relativePath, vulkanDriver, boot)
+            // runAttempt has completed its finally block, including controller and socket teardown.
+            if (result is ManagedSessionState.Failed &&
+                boot.retryDirect(stopRequested, result.code == RuntimeErrorCode.CONTENT_INVALID)) {
+                ManagedSession.update(ManagedSessionState.Preparing("gen8"))
+                val fallback = GameBoot(this, gameId, recovery = true)
+                if (!stopRequested) result = runAttempt(gameId, relativePath, vulkanDriver, fallback)
+            }
             ManagedSession.update(if (stopRequested) ManagedSessionState.Stopped(0) else result)
         } catch (cancelled: CancellationException) {
             ManagedSession.update(ManagedSessionState.Stopped(0))
@@ -40,6 +47,11 @@ import com.bachatas4.android.GameBoot
     private suspend fun runAttempt(gameId: String, relativePath: String, vulkanDriver: RuntimeVulkanDriver,
                                    boot: GameBoot): ManagedSessionState {
         var failure: ManagedSessionState.Failed? = null""")
+    for stage in ("runtime", "display"):
+        edit(service, f'ManagedSessionState.Preparing("{stage}")',
+             f'ManagedSessionState.Preparing(if (boot.recovery) "gen8" else "{stage}")')
+    edit(service, '        val outputFile = sessionLog.backendLog.toFile()', '''        if (boot.recovery) sessionLog.info("Vulkan", "Android Turnip stopped at 133 before any frames. Retrying with bundled Gen8 v5.")
+        val outputFile = sessionLog.backendLog.toFile()''')
     edit(service, 'var runtimeRoot: Path? = null', 'var logRoot: Path? = null')
     edit(service, 'runtimeRoot = installedRuntime\n', 'logRoot = filesDir.toPath().resolve("runtime-home/.local/share/shadPS4/log")\n')
     edit(service, 'val outputFile = sessionLog.backendLog.toFile()', '''val outputFile = sessionLog.backendLog.toFile()
@@ -96,6 +108,7 @@ import com.bachatas4.android.GameBoot
             val message = error.message.orEmpty()
             sessionLog.error("Session", "${error.javaClass.simpleName}: $message")
             val friendly = when {
+                message.startsWith("Gen8 recovery") -> "The built-in Gen8 v5 driver could not be verified."
                 message.startsWith("Can’t read ") || message.startsWith("Android Turnip") -> message
                 message.contains("Linux ARM64") -> message
                 message.contains("vortek", ignoreCase = true) -> "Phone driver unavailable. Choose a compatible Linux ARM64 driver in Options."
@@ -127,7 +140,7 @@ import com.bachatas4.android.GameBoot
         else ManagedSessionState.Failed(RuntimeErrorCode.BACKEND_CRASHED, when {
             boot.frames == 0 && exit == 126 -> "Android couldn’t load the game engine (126)."
             boot.frames == 0 && exit == 128 -> "The Android game process closed before the first picture."
-            boot.frames == 0 && exit == 133 -> "The game stopped during startup (133), before the first picture."
+            boot.frames == 0 && exit == 133 -> boot.startupError(outputFile)
             boot.frames == 0 -> "The game stopped before it could draw a picture (code ${exit ?: "unknown"})."
             else -> "The game closed unexpectedly (code ${exit ?: "unknown"})."
         })
@@ -141,6 +154,7 @@ import com.bachatas4.android.GameBoot
         } else if (state != ManagedSessionState.Idle) {''')
     edit(screen, 'is ManagedSessionState.Preparing -> "Preparing: $stage"',
          '''is ManagedSessionState.Preparing -> when (stage) {
+        "gen8" -> "Android Turnip stopped. Trying the built-in Gen8 v5 driver…"
         "runtime" -> "Starting the emulator…"
         "display" -> "Preparing the screen…"
         else -> stage
@@ -178,7 +192,7 @@ import com.bachatas4.android.GameBoot
                     style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp))
                 Button(onClick = onExit) { Text("Back to library") }
-                if (showDriverActions && (issue?.contains("not installed") == true || issue?.contains("Linux ARM64") == true || issue?.startsWith("Android Turnip") == true))
+                if (showDriverActions && (issue?.contains("not installed") == true || issue?.contains("Linux ARM64") == true || issue?.startsWith("Android Turnip") == true || issue?.contains("(133)") == true))
                     Button(onClick = onOpenDrivers) { Text("Graphics drivers") }
             }
         }''')

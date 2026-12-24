@@ -73,6 +73,7 @@ landscape.apply(component, edit)
 import profiles, drivers
 direct.apply(android, component, edit)
 drivers.apply(android, component, edit)
+drivers.host_picker(component('DriverManagerScreen'), changes, edit)
 guide = {}
 for line in (root/'integration/help.txt').read_text().splitlines():
     key, title, help_text = line.split('|')
@@ -128,6 +129,25 @@ shutil.copyfile(root/'PPSS44-Balanced.json',src/'assets/ppss44-default.json')
 shutil.copyfile(root/'app/assets/logo.png',src/'res/drawable-nodpi/ppss44_mark.png')
 shutil.copyfile(root/'integration/DeckActivity.kt',app/'DeckActivity.kt')
 shutil.copyfile(root/'integration/GameBoot.kt',app/'GameBoot.kt')
+for player in ('BionicSession.kt', 'NativePlayerActivity.kt'):
+    shutil.copyfile(root/'integration'/player, app/player)
+java_player = src/'java/it/gssoft/lumenemu/spike/RuntimeActivity.java'
+java_player.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(root/'integration/RuntimeActivity.java', java_player)
+edit(manifest, '        <activity\n            android:name=".MainActivity"', '''        <activity
+            android:name=".NativePlayerActivity"
+            android:process=":native_ps4"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|locale|colorMode|touchscreen"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:enableOnBackInvokedCallback="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".MainActivity"''')
+edit(app/'BachataNavHost.kt', '            SessionScreen(\n                gameId =', '''            PlayerSession(
+                profiles = graph.profileStore(),
+                gameId =''')
 shutil.copyfile(root/'integration/standalone.js',src/'assets/home.js')
 with (src/'assets/home.css').open("a") as css:
     css.write("\n" + (root/"integration/power.css").read_text())

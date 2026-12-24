@@ -172,7 +172,7 @@ function drawRight(){
 }
 
 const help={
- black:[["Why the counter moves","The game can produce sound and count frames even if your screen never receives a picture.","FPS"],["Change one game","Stop the game. Open Options → Graphics driver on its tile. Try the phone driver first, then restart the game.","System"],["If you use Adreno","To try Android Turnip, tap Add driver ZIP, choose a trusted ZIP such as Gen8 V41, then tap Select. Restart the game.","Turnip"]],
+ black:[["Why the counter moves","The game can produce sound and count frames even if your screen never receives a picture.","FPS"],["Change one game","Stop the game. Open Options → Graphics driver on its tile. Try the phone driver first, then restart the game.","System"],["If you use Adreno","Select your trusted Gen8 V41 ZIP and leave Game engine on Auto. To use the built-in Gen8 v5, choose GLIBC.","Turnip"]],
  heat:[["Try Cooler","Draws a smaller picture to reduce work. It may look a little softer.","540p"],["Frame timing","Shows pictures in order so the phone can wait for the screen.","Fifo"],["Game timing","Keep the usual timing. Raising this can speed up the entire game.","Auto"]],
  flicker:[["Compatibility","Tries a different way to move picture data. Restart the game to compare.","Try"],["Brighter highlights","If the picture looks washed out, try switching HDR off.","Off"],["Graphics drivers","Keep a working driver. If the game still draws incorrectly, try the phone driver or a compatible Turnip driver.","Compare"]],
  stuck:[["Folder access","Check that your folder still contains eboot.bin and sce_sys. Choose it again under Options if you moved it.","Check"],["How to run the game","Try the phone driver first. If it fails, choose a driver for your graphics chip and restart the game.","Auto"],["Game version","Updates can affect compatibility. Some games cannot run yet.","Check"]],
@@ -249,7 +249,7 @@ function action(a){
  const g=state.games.find(x=>x.id===arg);
  switch(key){
  case "plan":case "switch":case "family":changePower(key,arg,a);break;
- case "driverhelp":modal("Choosing a driver",`<div class="list">${info("Start with System","Use the graphics software already on your phone. No download needed.","Any phone")}${info("Snapdragon and Adreno","For the Snapdragon 8s Gen 4, the included Turnip gen8 is an option if System has trouble.","Turnip")}${info("Mali and Immortalis","Some newer Mali chips can also use the included PanVK V4 driver.","PanVK")}</div><p>Tap Add driver ZIP, pick your trusted Turnip ZIP, then tap Select. To change just one game, open Options → Graphics driver on its tile. Restart the game to apply the change.</p><div class="actions">${b("drivers","Open drivers","chip","primary")}</div>`);break;
+ case "driverhelp":modal("Choosing a driver",`<div class="list">${info("Start with System","Use the graphics software already on your phone. No download needed.","Any phone")}${info("Snapdragon and Adreno","For the Snapdragon 8s Gen 4, the included Turnip gen8 is an option if System has trouble.","Turnip")}${info("Mali and Immortalis","Some newer Mali chips can also use the included PanVK V4 driver.","PanVK")}</div><p>Tap Add driver ZIP and select your trusted Turnip driver. Under Game engine, Auto runs Android Turnip with Native Bionic on supported phones. Choose GLIBC for Linux drivers. Restart the game after changes.</p><div class="actions">${b("drivers","Open drivers","chip","primary")}</div>`);break;
  case "saves":saves(arg);break;
  case "savelist":savePanel();break;
  case "zipin":zipAction("zipIn");break;
@@ -261,7 +261,7 @@ function action(a){
  case "askrestore":modal("Replace all saved progress?",`<p>This will replace every save slot for ${saveId} in PPSS44. The current progress will be backed up automatically before replacement. Make sure the game is closed.</p><div class="actions">${b("savelist","Cancel","","primary")}${b("restore","Replace saves")}</div>`);break;
  case "restore":zipAction("zipRestore");break;
 
- case "mbtip":modal("Maxiboost ON",`<p>Start with Optimized and Auto. Link the CUSA15000 folder with eboot.bin. The game stays in place.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Sound but no picture?","Stop the game. Open Options → Graphics driver, switch drivers and start again.","Display")}${info("Phone getting warm?","Switch to the Cooler picture preset and restart the game.","540p")}</div><div class="actions">${b("settings","Settings","tune","primary")}${b("close","Done")}</div>`);break;
+ case "mbtip":modal("Maxiboost ON",`<p>Start with Optimized and Auto. Link the CUSA15000 folder with eboot.bin. The game stays in place.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Using Gen8 V41?","Open Options → Graphics driver. Leave Game engine on Auto to use Native Bionic on supported phones.","Display")}${info("Phone getting warm?","Switch to the Cooler picture preset and restart the game.","540p")}</div><div class="actions">${b("settings","Settings","tune","primary")}${b("close","Done")}</div>`);break;
 
  case "home":case "collection":case "settings":if(key==="settings")section="power";show(key);break;
  case "select":if(index===+arg)action("activate");else choose(+arg);break;

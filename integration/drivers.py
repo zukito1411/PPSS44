@@ -85,7 +85,7 @@ def apply(android, component, edit):
     edit(screen, '"application/zip", "application/x-zip-compressed"',
          '"application/zip", "application/x-zip-compressed", "application/octet-stream"')
     edit(screen, '${driver.metadata.abi}',
-         '${if (driver.metadata.abi == com.bachatas4.android.runtime.driver.DriverAbi.ANDROID_BIONIC) "Android · Vortek" else "Linux · Direct"}')
+         '${if (driver.metadata.abi == com.bachatas4.android.runtime.driver.DriverAbi.ANDROID_BIONIC) "Android · Bionic" else "Linux · Direct"}')
     edit(screen, '    val importer = rememberLauncherForActivityResult', '''    if (scope != state.scope) return
     val importer = rememberLauncherForActivityResult''')
     edit(screen, 'title = if (onContinue != null) "Select Turnip Driver" else "Turnip Drivers",',
@@ -97,7 +97,7 @@ def apply(android, component, edit):
     edit(screen, 'text = "Trusted source: ${TurnipReleaseClient.REPOSITORY}",',
          'text = "Bundled drivers work offline. Check for drivers to see additional downloads.",')
     edit(screen, '                        when (state.selectedDriverId) {', '''                        if (state.inherited) Text("Using global driver", color = BachataPalette.Accent)
-                        Text("Linux drivers run directly. Android Turnip uses the phone’s graphics bridge.", color = BachataPalette.Primary)
+                        Text("Auto picks the engine that fits your driver. Scroll down to change the engine.", color = BachataPalette.Primary)
                         when (state.selectedDriverId) {''')
     edit(screen, '                    if (state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM) {',
          '''                    if (scope is ProfileScope.Game && !state.inherited) {
@@ -127,8 +127,8 @@ def apply(android, component, edit):
     edit(screen, 'enabled = state.downloadAsset == null', 'enabled = !state.loading')
     edit(screen, 'ForwardFab(onClick = continueAction)', 'if (!state.loading) ForwardFab(onClick = continueAction)')
 
-    edit(screen, 'Selected Driver: System driver', 'Selected driver: Phone via Vortek')
-    edit(screen, 'Use phone driver', 'Use phone driver via Vortek')
+    edit(screen, 'Selected Driver: System driver', 'Selected driver: Phone')
+    edit(screen, 'Selected Driver: System Driver (Vortek, Experimental)', 'Selected driver: Phone (system)')
     # When a session is missing its override, repair that title, not the global profile.
     nav = component("BachataNavHost")
     edit(nav, 'onOpenDrivers = { navController.navigate(BachataRoutes.Drivers) },\n                showDriverActions',
@@ -172,3 +172,59 @@ def apply(android, component, edit):
             }
         }
         assertEquals("turnip-deadbeefdeadbeef", store.load(ProfileScope.Global).driverId)''')
+
+def host_picker(screen, changes, edit):
+    # The two synthetic "system" IDs still resolve, but the engine now has its own picker.
+    source = changes[screen]
+    title = source.index('text = "System Driver (Vortek, Experimental)"')
+    start = source.rindex('            item {', 0, title)
+    end = source.index('        state.error?.let', title)
+    edit(screen, source[start:end], '''            item {
+                BachataPanel(modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                    color = BachataPalette.RaisedSurface) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val prefs = context.getSharedPreferences("ppss44-host", android.content.Context.MODE_PRIVATE)
+                        val key = (scope as? ProfileScope.Game)?.gameId ?: "global"
+                        val host = androidx.compose.runtime.remember(key) {
+                            androidx.compose.runtime.mutableStateOf(prefs.getString(key, null))
+                        }
+                        val inherited = host.value == null && key != "global"
+                        val mode = host.value ?: prefs.getString("global", "auto") ?: "auto"
+                        val supported = android.os.Build.VERSION.SDK_INT >= 33 &&
+                            android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE) == 4096L
+                        Text(if (inherited) "Game engine · Using global choice" else "Game engine",
+                            color = BachataPalette.Accent, fontWeight = FontWeight.Bold)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(listOf("auto", "native", "glibc")) { value ->
+                                val label = when (value) {
+                                    "auto" -> "Auto"
+                                    "native" -> "Native Bionic"
+                                    else -> "GLIBC"
+                                }
+                                androidx.compose.material3.FilterChip(selected = mode == value,
+                                    onClick = {
+                                        prefs.edit().putString(key, value).apply()
+                                        host.value = value
+                                    }, label = { Text(label) }, enabled = value != "native" || supported)
+                            }
+                            if (key != "global" && !inherited) item {
+                                TextButton(onClick = { prefs.edit().remove(key).apply(); host.value = null }) {
+                                    Text("Use global engine")
+                                }
+                            }
+                        }
+                        val explanation = when {
+                            !supported -> "This phone uses GLIBC. Native Bionic needs Android 13 or newer and 4 KB memory pages."
+                            mode == "native" -> "Runs directly on Android. Use the phone driver or Android Turnip such as Gen8 V41. Linux drivers need GLIBC."
+                            mode == "glibc" -> "Runs Linux drivers directly. Android drivers go through a graphics bridge."
+                            else -> "Android Turnip such as Gen8 V41 starts with Native Bionic. Built-in Linux drivers and the phone driver use GLIBC."
+                        }
+                        Text(explanation, color = BachataPalette.Primary, style = MaterialTheme.typography.bodySmall)
+                        if (supported && mode != "glibc")
+                            Text("Native Bionic has its own speed settings. PPSS44 passes the game folder, screen size and driver.",
+                                color = BachataPalette.Secondary, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
+''')
