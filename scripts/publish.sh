@@ -72,13 +72,13 @@ Standalone experimental build for ARM64 phones running Android 12 or later. Inst
 
 Start opens the linked folder directly. The full file check runs only when linking a folder. Existing links and saves stay in place.
 
-Maxiboost ON (CUSA15000) can use the native Android screen with your imported Turnip Gen8 V41. The default Gen8 setup also includes V41. A crash before the first picture can switch once to a different engine with its own compatible driver.
+Open **Settings → Graphics drivers** to install and select a driver. All 11 Bachata S4 v0.2.8 packages and PPSS44’s V41 are included. Use **Options → Graphics driver** to override the global selection for one game.
 
 Choose **Add a game → Play from folder** to use an extracted local game without copying it. Select the folder holding eboot.bin. Android may request All files access, which grants broad read and write access to shared storage. Use **Import a copy** if you prefer to keep that off.
 
-Advanced settings now use the full landscape screen with a scrollable side menu, plain-language descriptions and tap-to-select choices. Settings backups and saved game progress have separate controls.
+**PS4 settings** uses the v0.2.8 catalog. **Performance** includes FEX CPU options and ZeroFG frame generation. Settings backups and saved game progress have separate controls.
 
-Both Maxiboost engines come from [Bachata S4 v0.2.8](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8). The PPSS44 interface is based on the v0.1.7 Android source. Other games with Linux drivers retain the legacy engine. Game support and performance vary.
+Both PS4 engines come from [Bachata S4 v0.2.8](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.8). PPSS44 retains its own home screen and adapts the v0.1.7 Android interface. Game support and performance vary.
 
 [PPSS44 source and build instructions](https://github.com/$GH_REPO/tree/$GITHUB_SHA) · [ARM64 core](https://github.com/zenithblue-oss/shadps4-arm64) · [Bachata S4 source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47)
 

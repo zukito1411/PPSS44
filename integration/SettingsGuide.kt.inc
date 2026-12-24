@@ -66,15 +66,25 @@ private fun SettingEditor(
             HighlightedText(text = spec.title, query = state.query, style = MaterialTheme.typography.titleMedium)
             HighlightedText(text = spec.help, query = state.query,
                 style = MaterialTheme.typography.bodyMedium, color = BachataPalette.Secondary)
+            val required = when (spec.id) {
+                "gpu.copy_gpu_buffers", "vulkan.pipeline_cache_enabled" -> true
+                "log.sync", "general.dev_kit_mode", "vulkan.pipeline_cache_archived",
+                "vulkan.vkvalidation_core_enabled" -> false
+                else -> null
+            }
             val inherited = state.global.values[spec.id]?.takeIf { spec.scope != SettingScope.GAME_ONLY }
             val fallback = inherited ?: spec.defaultValue
-            if (saved == null) {
+            if (required != null) {
+                Text("Required on Android · " + if (required) "On" else "Off", color = BachataPalette.Accent)
+            } else if (saved == null) {
                 val origin = if (inherited != null) "Global" else "Default"
                 val label = (fallback as? JsonPrimitive)?.content ?: fallback?.toString()
                 Text("$origin · " + (label?.takeIf { it.isNotBlank() } ?: "Automatic"),
                     color = BachataPalette.Accent, style = MaterialTheme.typography.bodySmall)
             }
-            if (spec.readOnlyReason != null) {
+            if (required != null) {
+                if (saved != null) TextButton(onClick = { onReset(spec) }) { Text("Clear saved preference") }
+            } else if (spec.readOnlyReason != null) {
                 Text(spec.readOnlyReason.orEmpty(), color = BachataPalette.Secondary)
             } else if (spec.kind == SettingKind.BOOLEAN || spec.kind == SettingKind.ENUM) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

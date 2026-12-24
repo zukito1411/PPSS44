@@ -45,6 +45,8 @@ fi
 cd "$android"
 num=${GITHUB_RUN_NUMBER:-1}
 export PPSS44_DRIVERS="$PWD/app/src/main/assets/drivers"
-bash gradlew :core:runtime:testDebugUnitTest --tests '*RuntimeProcessLauncherTest*' --tests '*ReleaseProfileTest*' :app:assembleFdroidRelease --no-daemon --stacktrace \
+bash gradlew :core:runtime:testDebugUnitTest --tests '*RuntimeProcessLauncherTest*' --tests '*ReleaseProfileTest*' \
+    :feature:drivers:testDebugUnitTest :feature:settings:testDebugUnitTest --tests '*ProfileTransferTest*' --tests '*SettingsViewModelTest*' --tests '*RawConfigViewModelTest*' \
+    :app:assembleFdroidRelease --no-daemon --stacktrace \
     "-PVERSION_NAME=0.2.$num" "-PVERSION_CODE=$((20000+num))"
 python3 "$root/scripts/bionic.py" "$root/build/modern.apk" app/build/outputs/apk/fdroid/release/*.apk "$root/build/PPSS44-unsigned.apk"

@@ -74,6 +74,8 @@ def apply(android, component, edit):
     vm = component('DriverManagerViewModel')
     edit(vm, vm.read_text(), (HERE/vm.name).read_text())
     screen = component('DriverManagerScreen')
+    edit(screen, '    val importer = rememberLauncherForActivityResult', '''    if (scope != state.scope) return
+    val importer = rememberLauncherForActivityResult''')
     edit(screen, 'title = if (onContinue != null) "Select Turnip Driver" else "Turnip Drivers",',
          'title = if (onContinue != null) "Select graphics driver" else "Graphics drivers",')
     edit(screen, 'if (bytes != null) viewModel.importZip(bytes, uri.lastPathSegment ?: "imported.zip")\n            }',
@@ -83,6 +85,19 @@ def apply(android, component, edit):
     edit(screen, 'text = "Trusted source: ${TurnipReleaseClient.REPOSITORY}",',
          'text = "Bundled drivers work offline. Check for drivers to see additional downloads.",')
     edit(screen, '                        when (state.selectedDriverId) {', '''                        if (state.inherited) Text("Using global driver", color = BachataPalette.Accent)
+                        val host = when (state.host) {
+                            "NATIVE" -> "Native Bionic"
+                            "GLIBC" -> "glibc"
+                            else -> "Unavailable"
+                        }
+                        Text("Runtime host · $host", color = BachataPalette.Primary)
+                        state.savedDrivers.filterKeys { it != state.host }.forEach { (slot, id) ->
+                            val name = state.installed.find { it.metadata.id == id }?.metadata?.displayName
+                                ?: if (slot == "NATIVE") "System" else "Vortek"
+                            TextButton(onClick = { viewModel.select(id) }, enabled = !state.loading) {
+                                Text("Switch to " + (if (slot == "NATIVE") "Native Bionic" else "glibc") + " · $name")
+                            }
+                        }
                         when (state.selectedDriverId) {''')
     edit(screen, '                    if (state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM) {',
          '''                    if (scope is ProfileScope.Game && !state.inherited) {
@@ -91,6 +106,7 @@ def apply(android, component, edit):
                     if (state.inherited || state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM) {''')
     edit(screen, 'if (state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM_VORTEK)',
          'if (state.inherited || state.selectedDriverId != RuntimeVulkanDriverIds.SYSTEM_VORTEK)')
+    edit(screen, 'text = "Selected",', 'text = if (state.inherited) "Global" else "Selected",')
     edit(screen, 'if (!isSelected) {', 'if (!isSelected || state.inherited) {')
     edit(screen, 'This driver is selected for the current scope. Switch to system and delete?',
          'Remove this driver? Other games that use it will need a different selection. Switch the global driver first if needed.')
@@ -99,4 +115,47 @@ def apply(android, component, edit):
     edit(screen, 'Text("Download & Install")', '''Text(if (asset.downloadUrl.startsWith("asset://")) "Install" else "Download & Install")''')
     edit(screen, '"Downloading Driver"', '"Installing driver"')
     edit(screen, 'enabled = state.downloadAsset == null', 'enabled = !state.loading')
-    edit(screen, 'ForwardFab(onClick = continueAction)', 'if (!state.loading && state.error == null) ForwardFab(onClick = continueAction)')
+    edit(screen, 'ForwardFab(onClick = continueAction)', 'if (!state.loading) ForwardFab(onClick = continueAction)')
+
+    # When a session is missing its override, repair that title, not the global profile.
+    nav = component("BachataNavHost")
+    edit(nav, 'onOpenDrivers = { navController.navigate(BachataRoutes.Drivers) },\n                showDriverActions',
+         '''onOpenDrivers = { navController.navigate("drivers/game/" + requireNotNull(entry.arguments?.getString("id"))) },
+                showDriverActions''')
+    edit(nav, '        composable(BachataRoutes.GameSettings) { entry ->', '''        composable("drivers/game/{id}") { entry ->
+            DriverManagerScreen(scope = ProfileScope.Game(requireNotNull(entry.arguments?.getString("id"))),
+                onBack = { navController.popBackStack() })
+        }
+        composable(BachataRoutes.GameSettings) { entry ->''')
+
+    test, = android.parent.glob("feature/drivers/src/test/kotlin/**/DriverManagerViewModelTest.kt")
+    edit(test, "    fun playBackendRemapsStaleDriverSelection() = runBlocking {", '''    fun systemOverrideAndInheritanceRemainDistinctAcrossHosts() = runBlocking {
+        val backend = FakeBackend(remote = true)
+        val store = RuntimeProfileStore(temporaryFolder.root)
+        val game = ProfileScope.Game("CUSA15000")
+        store.update(ProfileScope.Global) { it.copy(driverId = backend.driver.metadata.id) }
+        val vm = DriverManagerViewModel(backend, store)
+        vm.selectScope(game)
+        vm.refresh(false).join()
+        assertTrue(vm.state.value.inherited)
+        vm.select("system").join()
+        assertEquals("system", store.load(game).driverId)
+        vm.select("system-vortek").join()
+        assertEquals("GLIBC", vm.state.value.host)
+        assertEquals("system", vm.state.value.savedDrivers["NATIVE"])
+        vm.select(null).join()
+        assertEquals(null, store.load(game).driverId)
+        assertEquals(backend.driver.metadata.id, vm.state.value.selectedDriverId)
+        assertEquals(backend.driver.metadata.id, store.load(ProfileScope.Global).driverId)
+    }
+
+    @Test
+    fun missingDriverIsReportedWithoutReplacingSelection() = runBlocking {''')
+    edit(test, '''                it.selectedDriverId == backend.driver.metadata.id
+            }
+        }
+        assertEquals(backend.driver.metadata.id, store.load(ProfileScope.Global).driverId)''',
+         '''                it.error?.contains("not installed") == true
+            }
+        }
+        assertEquals("turnip-deadbeefdeadbeef", store.load(ProfileScope.Global).driverId)''')

@@ -10,6 +10,7 @@ def apply(component, edit):
     copyfile(HERE/"Performance.kt", model.with_name("Performance.kt"))
     edit(component("RuntimeSettingSpec"), "    GLOBAL_ONLY,", "    GAME_ONLY,\n    GLOBAL_ONLY,")
     edit(model, "    val driverId: String? = null,", """    val driverId: String? = null,
+    val driverIds: Map<String, String> = emptyMap(),
     val fexPreset: FexPreset? = null,
     val customFex: Map<String, String> = emptyMap(),
     val frameGenerationMode: FrameGenerationMode? = null,
@@ -60,7 +61,7 @@ import com.bachatas4.android.runtime.settings.SettingScope''')
                 com.bachatas4.android.runtime.settings.RuntimeProfileResolver(specs).resolve(profile, null)
                 store.update(scope) { current ->
                     val localKeys = specs.filter { it.kind == SettingKind.PATH }.map { it.id }.toSet()
-                    profile.copy(driverId = current.driverId, touchLayoutId = current.touchLayoutId,
+                    profile.copy(driverId = current.driverId, driverIds = current.driverIds, touchLayoutId = current.touchLayoutId,
                         controllerSlots = current.controllerSlots,
                         values = profile.values + current.values.filterKeys { it in localKeys })
                 }''')
@@ -77,8 +78,11 @@ import com.bachatas4.android.runtime.settings.SettingScope''')
     fun setPreset(preset: Box64Preset)''')
     # Accept portable release fields. Machine-local drivers, storage and controller IDs stay local.
     transfer = component("ProfileTransfer")
+    edit(transfer, '            driverId = null,', '            driverId = null, driverIds = emptyMap(),')
     edit(transfer, 'import kotlinx.serialization.json.Json\n', '''import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.jsonObject
 ''')
     edit(transfer, 'val profile = runCatching { json.decodeFromString<RuntimeProfile>(text) }', '''val profile = runCatching {
@@ -92,10 +96,41 @@ import kotlinx.serialization.json.jsonObject
                 portable["values"] = JsonObject(values + ("general.big_core_affinity" to affinity))
             }
             portable.remove("bigCoreAffinity")
+            portable["customFex"]?.takeIf { it != kotlinx.serialization.json.JsonNull }?.let { options ->
+                portable["customFex"] = JsonObject(options.jsonObject.mapValues { (_, v) ->
+                    JsonPrimitive(when (val rawValue = v.jsonPrimitive.content) {
+                        "true" -> "1"
+                        "false" -> "0"
+                        else -> rawValue
+                    })
+                })
+            }
             json.decodeFromJsonElement<RuntimeProfile>(JsonObject(portable))
         }''')
     edit(transfer, 'import kotlinx.serialization.json.jsonObject', '''import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.decodeFromJsonElement''')
+    edit(transfer, r'        json.encodeToString(sanitize(profile, specs)) + "\n"', '''        json.encodeToString(portable(sanitize(profile, specs))) + "\\n"
+
+    private fun portable(profile: RuntimeProfile): JsonObject {
+        val raw = json.parseToJsonElement(json.encodeToString(profile)).jsonObject.toMutableMap()
+        val options = profile.customFex.mapValues { (key, value) ->
+            when (key) {
+                "SMCChecks" -> JsonPrimitive(value)
+                "MaxInst" -> JsonPrimitive(value.toInt())
+                else -> JsonPrimitive(value == "1")
+            }
+        }
+        raw["customFex"] = JsonObject(options)
+        raw.remove("driverIds")
+        if (profile.guestBackend == null) raw.remove("guestBackend")
+        if (profile.box64Preset == null) raw.remove("box64Preset")
+        if (profile.unknownBox64.isEmpty()) raw.remove("unknownBox64")
+        return JsonObject(raw)
+    }''')
+    edit(screen, '        if (initialGameId != null) viewModel.selectScope(ProfileScope.Game(initialGameId))\n    }',
+         '''        if (initialGameId != null) viewModel.selectScope(ProfileScope.Game(initialGameId))
+    }
+    if (initialGameId != null && state.scope != ProfileScope.Game(initialGameId)) return''')
     edit(screen, '    initialGameId: String? = null,', '''    initialGameId: String? = null,
     openDrivers: Boolean = false,''')
     edit(screen, 'var activeTab by remember { mutableStateOf("Runtime") }',
@@ -117,5 +152,38 @@ import kotlinx.serialization.json.decodeFromJsonElement''')
     edit(nav, '            SettingsScreen(\n                initialGameId', '''            SettingsScreen(
                 openDrivers = openSettings && source?.getBooleanExtra("ppss44_drivers", false) == true,
                 initialGameId''')
-    tests = next(next(x for x in model.parents if x.name == 'src').glob('test/kotlin/**/RuntimeSettingCatalogTest.kt'))
+    runtime_tests = next(x for x in model.parents if x.name == "src") / "test/kotlin"
+    tests, = runtime_tests.glob("**/RuntimeSettingCatalogTest.kt")
     copyfile(HERE.parent/'tests/ReleaseProfileTest.kt', tests.with_name('ReleaseProfileTest.kt'))
+
+    # The expert editor uses the same ordinal representation as config.json.
+    raw = component('RawConfigViewModel')
+    edit(raw, 'profile.values[spec.id]?.let { document = document.set(spec.section, spec.nativeKey.substringAfter(\'.\'), it) }',
+         '''profile.values[spec.id]?.let { value ->
+                val native = if (spec.nativeEnumOrdinal) {
+                    JsonPrimitive(spec.choices.indexOf((value as JsonPrimitive).content))
+                } else value
+                document = document.set(spec.section, spec.nativeKey.substringAfter('.'), native)
+            }''')
+    settings_tests = next(x for x in screen.parents if x.name == "src") / "test/kotlin"
+    vm_test, = settings_tests.glob("**/SettingsViewModelTest.kt")
+    edit(vm_test, 'assertEquals(86, viewModel.state.value.settings.size)', '''assertEquals(94, viewModel.state.value.settings.size)
+        assertFalse(viewModel.state.value.settings.any { it.id == "gpu.fs_relaxed_precision" })
+        viewModel.selectScope(ProfileScope.Game("CUSA15000"))
+        assertEquals(90, viewModel.state.value.settings.size)
+        assertTrue(viewModel.state.value.settings.any { it.id == "gpu.fs_relaxed_precision" })''')
+    transfer_test, = settings_tests.glob("**/ProfileTransferTest.kt")
+    edit(transfer_test, '    fun exportOmitsDriverAndPathValues() {', '''    fun portableReleaseOptionsRoundTrip() {
+        val data = """{"schemaVersion":1,"runtimeHost":"NATIVE","driverId":"system",
+            "driverIds":{"NATIVE":"system"},"fexPreset":"CUSTOM","customFex":{"VectorTSOEnabled":true,
+            "MaxInst":3500},"frameGenerationMode":"ZEROFG_3X","bigCoreAffinity":true}"""
+        val imported = ProfileTransfer.import(data, emptyList())
+        assertEquals(null, imported.driverId)
+        assertEquals("1", imported.customFex["VectorTSOEnabled"])
+        assertEquals(JsonPrimitive(true), imported.values["general.big_core_affinity"])
+        val copy = ProfileTransfer.import(ProfileTransfer.export(imported, emptyList()), emptyList())
+        assertEquals(imported, copy)
+    }
+
+    @Test
+    fun exportOmitsDriverAndPathValues() {''')

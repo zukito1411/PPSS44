@@ -245,7 +245,7 @@ import androidx.compose.foundation.rememberScrollState''')
     mod(name,98,108,[
         ('text = "Turnip Drivers"', 'text = "Graphics drivers"'),
         ('if (state.capabilities.remoteCatalogEnabled)', '''Text(
-                            "A driver helps your phone draw the game. Keep the current one if it works. For missing graphics, try the phone driver or a compatible Turnip driver. Swipe for options. Only load a ZIP you trust.",
+                            "A driver helps your phone draw the game. Keep the current one if it works. Use Turnip on Adreno or PanVK on supported Mali devices. Install a driver, then select it. Only import a ZIP you trust.",
                             style = MaterialTheme.typography.bodyMedium, color = BachataPalette.Secondary)
                         if (state.capabilities.remoteCatalogEnabled)''')])
     mod(name,149,215,[
