@@ -56,6 +56,7 @@ def apply(component, edit):
     # Keep category navigation horizontal, but make the main tabs work vertically.
     nav = (get(224,266) + get(267,274).replace('dpad_left','dpad_up').replace('dpad_right','dpad_down')
            + get(275,305).replace('dpad_down','dpad_right') + get(306,360))
+    nav = nav.replace('                    add(Pair("CPU", Icons.Default.Build))', '')
     nav = nav.replace('focusedCategoryIndex = (focusedCategoryIndex - 1).coerceAtLeast(0)',
                       'if (focusedCategoryIndex == 0) focusArea = "tabs" else focusedCategoryIndex--')
     nav = nav.replace('if (tabName == "Runtime" || tabName == "CPU") {', '''if (tabName != "Import" && tabName != "Export" && tabName != activeTab) {
@@ -86,26 +87,18 @@ def apply(component, edit):
                         }
 '''
     body += get(445,451).replace('Emulation is active; changes apply next launch.', 'Restart the game to use these changes.')
-    body += get(486,532).replace('if (state.runtime == SettingsRuntime.SHADPS4)',
-        'if (state.runtime == SettingsRuntime.SHADPS4 && (state.selectedCategory == null || state.selectedCategory == "General") && (state.query.isBlank() || listOf("fex", "box64", "game engine", "cpu", "backend").any { it.contains(state.query, true) }))')
-    body = body.replace('"Guest CPU backend"', '"How to run the game"')
-    body = body.replace('option?.name?.lowercase() ?: "inherit"', 'option?.name ?: "Use main setting"')
-    body = body.replace('"Uses the global backend."', '"Uses your main choice. FEX is the usual starting point."')
-    body = body.replace('"FEX is the default; Box64 remains an explicit compatibility fallback."',
-        '"Start with FEX. Try Box64 if a game won’t start. The Speed tab only affects Box64."')
-    body += get(533,542).replace('Official Box64 preset', 'Box64 speed and stability')
-    body += '''                                        Text(
-                                            when (preset) {
-                                                    Box64Preset.DEFAULT -> "Start here for a mix of speed and stability."
-                                                    Box64Preset.SAFE -> "Try this if the game freezes. It may run slower."
-                                                    Box64Preset.SAFEST -> "Uses extra checks. Try this if Safe still crashes."
-                                                    Box64Preset.FAST -> "Tries to speed up slow games. Go back to Default if you see errors."
-                                                    Box64Preset.FASTEST -> "Takes more shortcuts. The game may freeze or show errors."
-                                                    Box64Preset.CUSTOM -> "Choose individual options below. Restore Default if the game stops working."
-                                            },
-                                            color = BachataPalette.Secondary,
-                                        )
-''' + get(549,572)
+    body += '''                        if (state.runtime == SettingsRuntime.SHADPS4 && state.selectedCategory == "General" && state.query.isBlank()) {
+                            item {
+                                BachataPanel(modifier = Modifier.fillMaxWidth(), color = BachataPalette.RaisedSurface) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Text("Game engine · Automatic", fontWeight = FontWeight.Bold)
+                                        Text("PPSS44 runs on your phone’s ARM64 processor. Maxiboost ON can switch to a second engine on its own if startup fails before the first picture.",
+                                            color = BachataPalette.Secondary)
+                                    }
+                                }
+                            }
+                        }
+''' + get(553,572)
     body = body.replace('if (shown.isEmpty() && state.query.isNotEmpty())', 'if (state.settings.isEmpty() && state.query.isNotEmpty())')
     # Administrative actions belong at the bottom of the unfiltered settings list.
     body += '''                        if (activeTab == "Runtime" && state.selectedCategory == null && state.query.isBlank()) {
@@ -199,7 +192,7 @@ import androidx.compose.foundation.verticalScroll''')
         ('Raw Runtime Configuration', 'Edit settings as text'),
         ('Edit raw JSON and environment variables. Drafts must pass validation before saving.',
          'Only use this for a specific fix. Save a copy of your settings first. Check for typing errors before saving. A valid file can still cause a crash.'),
-        ('shadPS4 JSON','Game settings (JSON)'), ('Box64 Environment Variables','Box64 startup options')])
+        ('shadPS4 JSON','Game settings (JSON)'), ('Box64 Environment Variables','Legacy Box64 values · unused for ARM64')])
     edit(component(name), 'Text("Validate")', 'Text("Check for errors")')
 
     # Avoid a list of assignments squeezed between two fixed panels in landscape.

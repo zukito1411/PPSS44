@@ -2,7 +2,7 @@
 
 # PPSS44
 
-A landscape Android emulator for ARM64 phones. The standalone APK combines a console-style home screen, touch and controller navigation, quick settings and ZIP save backups with the Bachata S4 0.1.7 Android interface and 0.1.8 runtime, shadPS4 and FEX.
+A landscape Android emulator for ARM64 phones. The standalone APK combines a console-style home screen, touch and controller navigation, quick settings and ZIP save backups with the Bachata S4 0.1.7 Android interface and ARM64 runtimes, shadPS4 and FEX.
 
 [Android releases](https://github.com/zukito1411/PPSS44/releases/latest) · [Build status](https://github.com/zukito1411/PPSS44/actions/workflows/android.yml)
 
@@ -19,7 +19,7 @@ The emulator and the Gen8 driver ship in the APK. Games, firmware and personal s
 
 ## Settings
 
-**Settings → Emulator → Advanced settings** opens the full landscape view. Swipe up on the left to see all sections. Use the right pane for controls. Search by a symptom, setting name or original key. **Auto** uses the emulator default. **Use main setting** removes a game-specific choice. Turn to **Speed · CPU** only if you selected Box64. **Save settings** backs up preferences. **Save Data** on Home backs up game progress.
+**Settings → Emulator → Advanced settings** opens the full landscape view. Swipe up on the left to see all sections. Use the right pane for controls. Search by a symptom, setting name or original key. **Auto** uses the emulator default. **Use main setting** removes a game-specific choice. The engine is automatic. Older Box64 profile entries are ignored because the upstream Android release ships only a probe for the x86 guest. **Save settings** backs up preferences. **Save Data** on Home backs up game progress.
 
 Select **Settings → Play style**. The new default takes effect on the next game launch. Individual game settings have priority.
 
@@ -31,7 +31,7 @@ Select **Settings → Play style**. The new default takes effect on the next gam
 
 These are display targets. Games can use their own internal resolution. All three presets enable the pipeline cache and leave shader dumps off. The two memory options changed by Compatibility can also be adjusted in Advanced settings.
 
-The original bundled driver is Gen8 v2. Maxiboost ON (CUSA15000) automatically uses a second bundled driver, [Gen8 v5](https://github.com/JICA98/bachata-s4-drivers/releases/tag/gen8-v5), when using the older bundle or the default phone driver on an identified Snapdragon 8s Gen 4. Other imported drivers keep their selection. On the managed glibc path, an early exit 133 before any frames triggers one retry with the other processor engine. PPSS44 remembers that choice for this setup after 120 presented frames. This is a compatibility workaround. Game support still varies. To use a different compatible driver, go to **Settings → Emulator → Advanced settings → Graphics drivers**. Keep a copy of the driver ZIP that already works for you. PPSS44 cannot read the private settings of another installation.
+Maxiboost starts on the 0.2.0 ARM64 engine. The compatibility engine and other titles use the 0.1.8 baseline. A source rebuild uses the original 0.1.7 code for the baseline. The original bundled driver is Gen8 v2. Maxiboost ON (CUSA15000) automatically uses a second bundled driver, [Gen8 v5](https://github.com/JICA98/bachata-s4-drivers/releases/tag/gen8-v5), when using the older bundle or the default phone driver on an identified Snapdragon 8s Gen 4. Other imported drivers keep their selection. On the managed glibc path, an early exit 133 before any frames triggers one retry with the other full ARM64 engine. PPSS44 remembers that choice for this setup after 120 presented frames. This is a compatibility workaround. Game support still varies. To use a different compatible driver, go to **Settings → Emulator → Advanced settings → Graphics drivers**. Keep a copy of the driver ZIP that already works for you. PPSS44 cannot read the private settings of another installation.
 
 ## Save Data
 
@@ -45,7 +45,7 @@ Restore supports PPSS44 whole-game archives and matching Bachata Save Manager v1
 
 ## Build from source
 
-[Android workflow](.github/workflows/android.yml) runs the tests on Ubuntu, checks out the [pinned Bachata source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47), applies [the integration changes](integration/overlay.py) and compiles the Android project and its JNI libraries. The default build takes the native runtime and host libraries from the [Bachata v0.1.8 release](https://github.com/JICA98/Bachata-S4/releases/tag/v0.1.8) after verifying [its SHA-256](scripts/upstream.sh). No upstream DEX or signing key is reused. Both guest engines must pass architecture, size and launch protocol checks. [Upstream ARM64 source](https://github.com/zenithblue-oss/shadps4-arm64).
+[Android workflow](.github/workflows/android.yml) runs the tests on Ubuntu, checks out the [pinned Bachata source](https://github.com/The412Banner/Bachata-S4/tree/e688ce36b5a8c7339c2619b3b29f171ca933ed47), applies [the integration changes](integration/overlay.py) and compiles the Android project and its JNI libraries. The default build takes the native runtime and host libraries from the [Bachata v0.1.8](https://github.com/JICA98/Bachata-S4/releases/tag/v0.1.8) and [v0.2.0](https://github.com/JICA98/Bachata-S4/releases/tag/v0.2.0) releases after verifying [both SHA-256 values](scripts/upstream.sh). No upstream DEX or signing key is reused. Both guest engines must pass architecture, size and launch protocol checks. [Upstream ARM64 source](https://github.com/zenithblue-oss/shadps4-arm64).
 
 For a local unsigned build use a clean checkout with Git, Git submodules, a JDK 17, Node 22, Python 3, curl, Android command-line tools and `ANDROID_HOME` configured. Network access is required to build.
 
@@ -55,7 +55,7 @@ bash scripts/assemble.sh
 python3 scripts/verify.py build/PPSS44-unsigned.apk
 ```
 
-To compile the original 0.1.7 native baseline from pinned sources with the full x86-64 engine, use **Actions → PPSS44 standalone Android → Run workflow → rebuild_core**. This uses [the Debian build script](scripts/build-runtime.sh) and the same Android assembly and verification steps. The signed release is restricted to the main branch of this repository.
+To compile the original 0.1.7 native baseline from pinned sources as the compatibility runtime, use **Actions → PPSS44 standalone Android → Run workflow → rebuild_core**. This uses [the Debian build script](scripts/build-runtime.sh) and the same Android assembly and verification steps. The signed release is restricted to the main branch of this repository.
 
 ## Signing and updates
 

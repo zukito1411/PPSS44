@@ -67,8 +67,11 @@ import space.co.ppss44.GameScan
     edit(service, 'val launchProfile = launchProfileProvider.resolve(gameId)', 'val launchProfile = boot.resolve(launchProfileProvider)')
     edit(service, 'ManagedSession.update(ManagedSessionState.Preparing("runtime"))',
          'ManagedSession.update(ManagedSessionState.Preparing(if (boot.second) "Starting the alternate engine…" else "runtime"))')
+    edit(service, 'val installedRuntime = installRuntime()', '''val bundleRoot = installRuntime()
+            val installedRuntime = if (boot.modern) bundleRoot.resolve("modern") else bundleRoot
+            sessionLog.info("Runtime", if (boot.modern) "ARM64 0.2.0" else "ARM64 compatibility")''')
     edit(service, 'val guestBackend = launchProfile.guestBackend', '''val guestBackend = launchProfile.guestBackend
-            boot.glibc = driverConfiguration.box64Mode == com.bachatas4.android.runtime.process.Box64Mode.HOST_GLIBC''')
+            boot.glibc = guestBackend == RuntimeGuestBackend.FEX''')
     edit(service, 'val nowNanos = System.nanoTime()', 'boot.onFrame()\n                        val nowNanos = System.nanoTime()')
     edit(service, '''                        ManagedSession.update(
                             ManagedSessionState.Failed(RuntimeErrorCode.CONTENT_INVALID, frame.substringAfter("code=")),

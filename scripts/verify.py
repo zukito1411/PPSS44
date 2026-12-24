@@ -30,7 +30,7 @@ with ZipFile(sys.argv[1]) as apk:
         meta = json.loads(driver.read('meta.json'))
         check(meta['schemaVersion'] == 1 and meta['abi'] == 'linux-aarch64-glibc', 'Gen8 metadata')
         arm64(driver.read(meta['libraryName']), 'Gen8 v5')
-    for lib in ('bachata_host_loader', 'bachata_host_box64', 'bachata_custom_vulkan'):
+    for lib in ('bachata_host_loader', 'bachata_custom_vulkan'):
         arm64(apk.read('lib/arm64-v8a/lib' + lib + '.so'), lib)
     dex = [apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes\d*\.dex', n)]
     for cls in ('com/bachatas4/android/DeckActivity', 'com/bachatas4/android/MainActivity',
@@ -56,11 +56,12 @@ with ZipFile(sys.argv[1]) as apk:
             payload = z.read(name)
             check(len(payload) == record['size'] and
                   hashlib.sha256(payload).hexdigest() == record['sha256'], name)
-        for name in ('host/shadps4-arm64-fex', 'host/box64', 'host/ld-linux-aarch64.so.1',
+        for name in ('host/shadps4-arm64-fex', 'modern/host/shadps4-arm64-fex', 'host/ld-linux-aarch64.so.1',
                      'host/lib/libvulkan_vortek.so'):
             arm64(z.read(name), name)
             print(name, z.getinfo(name).file_size, 'bytes')
         check(z.getinfo('host/shadps4-arm64-fex').file_size > 1_000_000, 'missing engine')
-        alt = z.read('bin/shadps4')
-        check(alt[:5] == b'\x7fELF\x02' and alt[18:20] == b'\x3e\x00' and len(alt)>1_000_000, 'Box64 engine')
+        alt = z.read('modern/host/shadps4-arm64-fex')
+        check(len(alt)>1_000_000 and alt != z.read("host/shadps4-arm64-fex"), 'second ARM64 engine')
+        check("bin/shadps4" not in names and "host/box64" not in names, 'unexpected desktop probe')
         print('Verified', len(entries), 'runtime files and Android integration.')

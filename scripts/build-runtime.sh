@@ -26,7 +26,8 @@ git submodule update --init --recursive --jobs 4
 checkout_vortek_sources
 bash runtime/scripts/vendor-vortek.sh
 bash runtime/scripts/build-vortek-client.sh
-FAST_FDROID_BUILD=0 bash runtime/scripts/build-shadps4-x86_64.sh
+## The Debian staging script requires a probe. modern.py excludes it from the APK.
+FAST_FDROID_BUILD=1 bash runtime/scripts/build-shadps4-x86_64.sh
 bash runtime/scripts/build-box64-host.sh
 bash runtime/scripts/build-shadps4-arm64.sh
 node runtime/scripts/stage-debian-runtime.mjs

@@ -13,13 +13,13 @@ import space.co.ppss44.BootPlan
 internal class GameBoot(private val context: Context, private val gameId: String) {
     private val preferences = context.getSharedPreferences("ppss44-boot", Context.MODE_PRIVATE)
     private var cacheKey: String? = null
-    var next: RuntimeGuestBackend? = null
+    var modern = false
+        private set
     var second = false
     var frames = 0
     var glibc = false
     var invalid = false
     var exit: Int? = null
-    var current: RuntimeGuestBackend? = null
     var driver: String? = null
 
     private fun ensureGraphics(): String {
@@ -39,35 +39,34 @@ internal class GameBoot(private val context: Context, private val gameId: String
     }
 
     suspend fun resolve(provider: RuntimeLaunchProfileProvider): ResolvedRuntimeProfile {
-        val original = provider.resolve(gameId)
+        // A legacy installation may have saved Box64. The official packaged x86
+        // target is only a probe, so both runtime builds use the full ARM64 core.
+        val original = provider.resolve(gameId, RuntimeGuestBackend.FEX)
         if (!second) {
             driver = if (BootPlan.useGen8(gameId, Build.SOC_MODEL.orEmpty(), original.driverId)) {
                 runCatching { ensureGraphics() }.getOrDefault(original.driverId)
             } else original.driverId
             if (gameId == "CUSA15000") {
-                val key = "$gameId-$driver-${original.guestBackend.name}-${original.settings.mapValues { it.value.value?.toString() }.hashCode()}-${original.box64Preset}"
+                val options = original.settings.mapValues { it.value.value?.toString() }.hashCode()
+                val key = "$gameId-$driver-$options-v2"
                 cacheKey = key
-                val last = preferences.getString(key, null)
-                next = RuntimeGuestBackend.entries.firstOrNull { it.name == last }
+                modern = preferences.getBoolean(key, true)
             }
         }
-        val selected = next ?: original.guestBackend
-        current = selected
-        val resolved = if (selected == original.guestBackend) original else provider.resolve(gameId, selected)
-        return resolved.copy(driverId = driver ?: original.driverId)
+        return original.copy(driverId = driver ?: original.driverId)
     }
 
     fun onFrame() {
         // A process reaching the launcher or showing a splash is not proof of sustained rendering.
         if (++frames == 120 && second) {
             val key = cacheKey ?: return
-            preferences.edit().putString(key, current?.name).apply()
+            preferences.edit().putBoolean(key, modern).apply()
         }
     }
 
     fun switchAfterEarlyExit(stopped: Boolean): Boolean {
         if (!BootPlan.retry(gameId, exit ?: -1, frames > 0, stopped, second, glibc, invalid)) return false
-        next = if (current == RuntimeGuestBackend.FEX) RuntimeGuestBackend.BOX64 else RuntimeGuestBackend.FEX
+        modern = !modern
         cacheKey?.let { preferences.edit().remove(it).apply() }
         second = true
         exit = null

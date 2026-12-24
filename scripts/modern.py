@@ -1,43 +1,53 @@
-"""Stage the newer Android ARM64 runtime independently and check its launch contract."""
-from pathlib import Path
-from zipfile import ZipFile
+"""Combine two distinct Android ARM64 engines in separate verified roots. No x86 probe."""
+from pathlib import Path, PurePosixPath
+from zipfile import ZipFile, ZIP_DEFLATED
 import io, json, sys, hashlib
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 base = Path(sys.argv[2])
-with ZipFile(sys.argv[1]) as apk:
-    print("Modern payload", [p for p in apk.namelist() if p.startswith(('lib/arm64-v8a/', 'assets/runtime/'))])
-    manifest = json.loads(apk.read("assets/runtime/manifest.json"))
-    print("Modern runtime", manifest['runtimeVersion'], manifest.get('protocolVersion'), manifest.get('schemaVersion'))
-    bundle = apk.read("assets/runtime/runtime.zip")
-    loader = apk.read('lib/arm64-v8a/libbachata_host_loader.so')
-    print("Matching loaders", loader == (base/'jniLibs/arm64-v8a/libbachata_host_loader.so').read_bytes())
-    with ZipFile(io.BytesIO(bundle)) as engine, ZipFile(base/"assets-runtime/runtime.zip") as old:
-        paths = set(engine.namelist())
-        if set(d["path"] for d in manifest['files']) != paths:
-            raise ValueError("Modern package has undeclared files")
+assets = base/"assets-runtime"
+records = []
+
+def append(target, bundle, manifest, prefix):
+    if (manifest.get('protocolVersion'), manifest.get('schemaVersion')) != (1, 2):
+        raise ValueError("Incompatible Android control protocol")
+    with ZipFile(bundle) as engine:
+        names = {r['path'] for r in manifest['files']}
+        if len(names) != len(engine.infolist()) or names != set(engine.namelist()):
+            raise ValueError("Runtime has undeclared files")
         for record in manifest["files"]:
             name = record["path"]
+            if name.startswith("/") or ".." in PurePosixPath(name).parts:
+                raise ValueError("Invalid path in runtime")
             data = engine.read(name)
             if len(data) != record["size"] or digest(data) != record["sha256"]:
                 raise ValueError("Bad native file "+name)
-            if len(data) > 4_000_000 or 'shadps4' in name.lower() or 'vulkan' in name.lower():
-                print("Modern file",name,len(data))
-        print("Modern inventory",len(paths),"missing from old",len(paths-set(old.namelist())))
-        print("Modern changed libraries", [n for n in sorted(paths) if n.startswith("host/") and
-                (n not in old.namelist() or old.getinfo(n).CRC != engine.getinfo(n).CRC)])
-        main = engine.read('host/shadps4-arm64-fex')
-        for key in [b"--bachata-socket", b"--bachata-storage-root", b"--override-root", b"BACHATA/1"]:
-            if key not in main: raise ValueError("Modern engine lacks "+key.decode())
-        if manifest.get("protocolVersion") != 1 or manifest.get("schemaVersion") != 2:
-            raise ValueError("Modern desktop control protocol mismatch")
-        if main == old.read("host/shadps4-arm64-fex"):
-            raise ValueError("Expected separate ARM64 implementations")
-        print("Modern Android launch contract OK")
-target = base/"modern"
-target.mkdir(exist_ok=True)
-(target/"runtime.zip").write_bytes(bundle)
-(target/"manifest.json").write_text(json.dumps(manifest))
-(base/"jniLibs/arm64-v8a/libppss44_modern_loader.so").write_bytes(loader)
+            # Only the ARM64 path is used in PPSS44. Exclude the fast-build probe,
+            # Box64 translator and unused desktop guest libraries.
+            if name in ("bin/shadps4", "host/box64") or name.startswith(("lib/x86_64-linux-gnu/","lib64/")):
+                continue
+            path = prefix + name
+            records.append(dict(record, path=path))
+            target.writestr(path, data)
+        print("Verified upstream payload",manifest["runtimeVersion"],len(names))
+
+with ZipFile(sys.argv[1]) as apk:
+    loader = apk.read("lib/arm64-v8a/libbachata_host_loader.so")
+    if loader != (base/"jniLibs/arm64-v8a/libbachata_host_loader.so").read_bytes():
+        raise ValueError("Incompatible glibc startup library")
+    primary = json.loads((assets/"manifest.json").read_bytes())
+    modern = json.loads(apk.read("assets/runtime/manifest.json"))
+    with ZipFile(assets/"merged.zip", "w", compression=ZIP_DEFLATED, compresslevel=5) as target:
+        append(target, assets/"runtime.zip", primary, "")
+        append(target, io.BytesIO(apk.read("assets/runtime/runtime.zip")), modern, "modern/")
+
+(base/"jniLibs/arm64-v8a/libbachata_host_box64.so").unlink(missing_ok=True)
+primary["files"] = records
+primary["components"] = primary.get("components", []) + [
+    {"name": "Bachata-S4-ARM64", "revision": modern["runtimeVersion"]}]
+# The setup flow discovers installed bundles by this legacy prefix.
+primary["runtimeVersion"] = "box64-ppss44-arm64-" + digest(json.dumps(records,sort_keys=True).encode())[:16]
+(assets/"merged.zip").replace(assets/"runtime.zip")
+(assets/"manifest.json").write_text(json.dumps(primary, indent=2))
