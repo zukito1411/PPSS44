@@ -91,8 +91,8 @@ def apply(component, edit):
                             item {
                                 BachataPanel(modifier = Modifier.fillMaxWidth(), color = BachataPalette.RaisedSurface) {
                                     Column(modifier = Modifier.padding(12.dp)) {
-                                        Text("Game engine · Automatic", fontWeight = FontWeight.Bold)
-                                        Text("PPSS44 runs on your phone’s ARM64 processor. Maxiboost ON can switch to a second engine on its own if startup fails before the first picture.",
+                                        Text("Game engine · Bachata S4 0.2.8", fontWeight = FontWeight.Bold)
+                                        Text("System and Android drivers use Native Bionic. Linux drivers and Vortek use glibc. Choose a CPU preset under Performance.",
                                             color = BachataPalette.Secondary)
                                     }
                                 }

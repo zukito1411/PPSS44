@@ -2,7 +2,6 @@
 package com.bachatas4.android
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.os.Environment
@@ -14,8 +13,6 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.io.File
-import com.bachatas4.android.runtime.driver.BundledTurnipSpec
-import com.bachatas4.android.runtime.driver.BundledTurnipInstaller
 import com.bachatas4.android.runtime.settings.ProfileScope
 import com.bachatas4.android.runtime.settings.RuntimeProfileResolver
 import com.bachatas4.android.runtime.settings.RuntimeSettingCatalog
@@ -46,40 +43,17 @@ class DeckActivity : HomeActivity() {
     )
 
 
-    private fun defaultDriver(): String? {
-        val chip = Build.SOC_MODEL.orEmpty().uppercase()
-        if (!chip.contains("SM8735") && !chip.contains("8S GEN 4")) return null
-        return runCatching {
-            val pkg = BundledTurnipSpec.GEN8
-            BundledTurnipInstaller(
-                registryRoot = filesDir.toPath().resolve("vulkan-drivers/installed"),
-                openAsset = { assets.open(pkg.assetPath) },
-                packageSpec = pkg,
-            ).ensureInstalled().metadata.id
-        }.onFailure {
-            deliver("error", "Using the phone driver. You can try another in Advanced settings.")
-        }.getOrNull()
-    }
-
-    private suspend fun updatePreset(text: String, initial: Boolean) = guard.withLock {
-        val prefs = getSharedPreferences("ppss44", MODE_PRIVATE)
-        if (initial && prefs.getBoolean("initialized", false)) return@withLock
+    private suspend fun updatePreset(text: String) = guard.withLock {
         val values = Json.parseToJsonElement(text).jsonObject.getValue("values").jsonObject
         require(values.keys.all { it in allowed })
         val catalog = RuntimeSettingCatalog.loadFromResources()
         val resolver = RuntimeProfileResolver(catalog.shadPs4 + catalog.box64)
         val scope = ProfileScope.Global
-        val bundled = if (initial) defaultDriver() else null
         profiles.update(scope) { current ->
-            val next = current.copy(
-                values = if (initial) values + current.values else current.values + values,
-                driverId = current.driverId ?: bundled,
-            )
+            val next = current.copy(values = if (values.isEmpty()) current.values - allowed else current.values + values)
             resolver.resolve(next, null)
             next
         }
-        prefs.edit().putBoolean("initialized", true).apply()
-        if (bundled != null) prefs.edit().putBoolean("autoDriver", true).apply()
     }
 
     // Send only small, re-encoded game icons to the home screen.
@@ -218,10 +192,6 @@ class DeckActivity : HomeActivity() {
         refreshJob?.cancel()
         refreshJob = background.launch {
             val context = this@DeckActivity
-            runCatching {
-                val initial = assets.open("ppss44-default.json").bufferedReader().use { it.readText() }
-                updatePreset(initial, true)
-            }.onFailure { if (it !is CancellationException) deliver("error", "Couldn’t set defaults. Try Apply settings.") }
             val out = JSONArray()
             var remaining = 2_000_000
             val linked = LinkedGames.ids(context)
@@ -273,8 +243,8 @@ class DeckActivity : HomeActivity() {
     override fun `internal`(action: String, value: String) {
         if (action == "apply") {
             background.launch {
-                runCatching { updatePreset(value, false) }
-                    .onSuccess { deliver("notice", "Preset applied. Restart the game to use it.") }
+                runCatching { updatePreset(value) }
+                    .onSuccess { deliver("notice", "Global settings updated. Changes apply next launch.") }
                     .onFailure { deliver("error", "Couldn’t update the emulator profile.") }
             }
             return
@@ -309,6 +279,8 @@ class DeckActivity : HomeActivity() {
                 }
                 target.putExtra("ppss44_game", result.gameId)
             }
+            "drivers" -> target.putExtra("ppss44_settings", true).putExtra("ppss44_settings_for", value)
+                .putExtra("ppss44_drivers", true)
             "advanced" -> target.putExtra("ppss44_settings", true).putExtra("ppss44_settings_for", value)
             "library" -> Unit
             else -> return

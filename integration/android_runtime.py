@@ -46,7 +46,10 @@ def apply(android, component, edit, manifest):
         return launchCommand + listOf(''')
     edit(launcher, '            "BACHATA_FEX_TRACE_SIGSYS",', '''            "BACHATA_FEX_TRACE_SIGSYS",
             "BACHATA_DEV_DIR", "FEX_MAXINST", "FEX_MULTIBLOCK", "FEX_SMCCHECKS",
-            "FEX_DYNAMICL1CACHE", "BACHATA_DISPLAY_REFRESH_MILLIHZ",''')
+            "FEX_DYNAMICL1CACHE", "BACHATA_DISPLAY_REFRESH_MILLIHZ",
+            "FEX_TSOENABLED", "FEX_HALFBARRIERTSOENABLED", "FEX_VECTORTSOENABLED",
+            "FEX_STRICTINPROCESSSPLITLOCKS", "BACHATA_LSFG_MODE", "BACHATA_FG_ENGINE",
+            "BACHATA_MALI_GPU_OPT", "PANVK_DEBUG",''')
 
     service = component("EmulationService")
     edit(service, '            xServer = WinlatorEmbeddedXServer(', '''            if (!boot.nativeAndroid) {
@@ -70,10 +73,10 @@ def apply(android, component, edit, manifest):
                     "BACHATA_FEX_TRACE_SIGSYS" to "1",
                     "MESA_SHADER_CACHE_DIR" to File(cacheDir, "shader-cache/mesa").apply { mkdirs() }.path)
             } else runtimeEnvironment(installedRuntime, runtimeHome, socketRoot, requireNotNull(xServer).display)
-            val tuning = if (gameId == "CUSA15000" && !boot.second) mapOf(
-                "FEX_MULTIBLOCK" to "1", "FEX_MAXINST" to "10000",
-                "FEX_SMCCHECKS" to "none", "FEX_DYNAMICL1CACHE" to "1"
-            ) else emptyMap()
+            val refresh = getSystemService(android.hardware.display.DisplayManager::class.java)
+                ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.refreshRate ?: 60f
+            val tuning = launchProfile.performance.environment(refresh)
+            sessionLog.info("Runtime", "FEX=${launchProfile.performance.preset} FG=${launchProfile.performance.frames}")
             val environment = platform + driverConfiguration.environment + backendEnvironment + tuning''')
     edit(service, 'val shadPs4Executable = if (guestBackend == RuntimeGuestBackend.FEX) {',
          '''val shadPs4Executable = if (boot.nativeAndroid) {
@@ -81,7 +84,7 @@ def apply(android, component, edit, manifest):
             } else if (guestBackend == RuntimeGuestBackend.FEX) {''')
     edit(service, '''                RuntimeProcessLauncher().launch(
                     RuntimeProcessRequest(''', '''                val request = RuntimeProcessRequest(
-                        contract = if (boot.modern) boot.contract else null,''')
+                        contract = boot.contract,''')
     edit(service, '''                        guestBackend = guestBackend,
                     ),
                 )''', '''                        guestBackend = guestBackend,
@@ -91,7 +94,7 @@ def apply(android, component, edit, manifest):
                 } else RuntimeProcessLauncher().launch(request)''')
     edit(service, 'clientSocket.inputStream.bufferedReader().forEachLine { frame ->',
          '''val events = clientSocket.inputStream.bufferedReader()
-            if (boot.modern) {
+            run {
                 clientSocket.soTimeout = 15_000
                 val hello = events.readLine()
                 check(hello == "BACHATA/1 HELLO version=2 contract=${boot.contract}") { "Incompatible engine handshake" }

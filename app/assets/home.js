@@ -35,7 +35,7 @@ function send(cmd,data=""){
 let state={hiddenIds:[],games:[],mode:"balanced",still:matchMedia("(prefers-reduced-motion:reduce)").matches,clock24:false};
 try{Object.assign(state,JSON.parse(localStorage.getItem("ppss44")||"{}"));}catch(_){}
 let linkedId="";
-let page="home",section="presets",index=0,editing="",art="",activeId="",returnFocus=null,toastTimer,scrollTarget=0;
+let page="home",section="engine",index=0,editing="",art="",activeId="",returnFocus=null,toastTimer,scrollTarget=0;
 function persist(){
  try{localStorage.setItem("ppss44",JSON.stringify(state));return true;}
  catch(e){toast("Local storage is full. Try without cover art.");return false;}
@@ -62,7 +62,7 @@ function titles(){
  return [...state.games.map(g=>({game:g,label:g.title,act:"play-"+g.id,sub:g.id+"   ·   "+(g.missing?"Folder unavailable · Check Options":g.linked?"Play from folder":"Ready to play"),color:g.id==="CUSA15000"&&!g.art?"maxi":color(g.id),caption:"Start"})),
  {label:state.games.length?"Manage games":"Add a game",act:"sources",sub:"Play from an existing game folder or import a copy.",ic:state.games.length?"pad":"plus",color:"blue",caption:"Add"},
 
- {label:"Quick settings",act:"settings",sub:"Choose a preset for your Snapdragon 8s Gen 4.",ic:"settings",color:"purple",caption:"Settings"},
+ {label:"Quick settings",act:"settings",sub:"Manage graphics drivers, performance and controls.",ic:"settings",color:"purple",caption:"Settings"},
  {label:"Game library",act:"collection",sub:"Browse your games and manage shortcuts.",ic:"library",color:"indigo",caption:"Library"},
  {label:"Getting started",act:"guide",sub:"Learn how to play and what each setting does.",ic:"help",color:"coral",caption:"Help"}];
 }
@@ -73,7 +73,7 @@ const renderArt=(g,picture)=>picture&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$
 const footerButton=(act,label,ic)=>`<button data-action="${act}">${icon(ic)}${label}</button>`;
 function footer(){
  let home=page==="home",game=home&&titles()[index]?.game;
- $("footer").innerHTML=`<div class="row">${home?footerButton("activate","Select","dot"):footerButton("back","Back","back")}${game?footerButton("saves-"+game.id,"Save Data","save")+footerButton("game-"+game.id,"Options","menu"):footerButton(home?"sources":"guide",home?"Add game":"Help",home?"plus":"help")}</div><button data-action="settings" class="tag">${icon("chip")}8s Gen 4 &nbsp;·&nbsp; ${profiles[state.mode].label}</button>`;
+ $("footer").innerHTML=`<div class="row">${home?footerButton("activate","Select","dot"):footerButton("back","Back","back")}${game?footerButton("saves-"+game.id,"Save Data","save")+footerButton("game-"+game.id,"Options","menu"):footerButton(home?"sources":"guide",home?"Add game":"Help",home?"plus":"help")}</div><button data-action="settings" class="tag">${icon("chip")}PS4 &nbsp;·&nbsp; Settings</button>`;
 }
 function homeScreen(){
  const list=titles();index=Math.max(0,Math.min(index,list.length-1));
@@ -113,21 +113,19 @@ function show(next){
  if(page==="home")homeScreen();else if(page==="collection")collection();else settings();
 }
 function settings(){
- $("main").innerHTML=`<section class="pane"><div class="split"><div class="side">${[["presets","Play style","tune"],["profile","Apply settings","save"],["explain","Game help","help"],["look","Home screen","display"],["engine","Emulator","pad"]].map(([act,title,ic])=>`<button class="navItem ${act===section?"here":""}" data-action="tab-${act}">${icon(ic)}${title}</button>`).join("")}</div><div class="right"></div></div></section>`;
+ $("main").innerHTML=`<section class="pane"><div class="split"><div class="side">${[["engine","Emulator","pad"],["presets","Play style","tune"],["explain","Game help","help"],["look","Home screen","display"]].map(([act,title,ic])=>`<button class="navItem ${act===section?"here":""}" data-action="tab-${act}">${icon(ic)}${title}</button>`).join("")}</div><div class="right"></div></div></section>`;
  drawRight();focusEl($(".navItem.here"));footer();
 }
 function drawRight(){
  let p=profiles[state.mode],body="";
  if(section==="presets"){
-  body=`<h2>Play style</h2><p>Choose your default. Game-specific settings take priority.</p><div class="list">${Object.entries(profiles).map(([id,v])=>row("mode-"+id,v.label,v.desc,state.mode===id?"check":"go",state.mode===id)).join("")}</div><div class="actions">${b("tab-profile","Apply settings","arrow","primary")}${b("details","What changes?")}</div>`;
- }else if(section==="profile"){
-  body=`<h2>${p.label} · ${p.h}p target</h2><p>Choosing a play style changes the default. Individual game settings take priority.</p><div class="list">${row("apply","Reapply preset","Keep your driver, controls and other preferences.","check")}</div><div class="actions">${b("details","What changes?")}</div>`;
+  body=`<h2>Play style</h2><p>Tap a preset to change global graphics and audio settings. Game overrides take priority.</p><div class="list">${Object.entries(profiles).map(([id,v])=>row("mode-"+id,v.label,v.desc,"go")).join("")}</div><div class="actions">${b("details","Preview "+p.label)}${b("defaults","Reset preset values")}</div>`;
  }else if(section==="explain"){
   body=`<h2>Game help</h2><p>Auto lets the emulator choose. Use main setting follows the choice you made for all games.</p><div class="list">${row("help-heat","My phone gets hot","Reduce the work needed to draw each frame")}${row("help-flicker","The picture looks wrong","Fix flickering, missing objects or strange colors")}${row("help-stuck","A game won’t start","Check the folder, then try a different way to run it")}${row("help-normal","What can I leave alone?","Sound, smoothness and graphics storage")}</div>`;
  }else if(section==="look"){
   body=`<h2>Home screen</h2><p>These changes take effect here immediately.</p><div class="list">${row("motion","Moving background",state.still?"Off":"On",state.still?"go":"check",!state.still)}${row("time","24-hour clock",state.clock24?"On":"Off",state.clock24?"check":"go",state.clock24)}${row("controls","Touch and controller","Show controls","pad")}</div>`;
  }else{
-  body=`<h2>Emulator</h2><p>Built in · Bachata S4</p><div class="list">${row("sources","Manage games","Link a folder, import a copy or manage installed games.","pad")}${row("advanced","Advanced settings","Drivers, controllers and more.","settings")}${row("about","About PPSS44","Version 0.2","help")}</div>`;
+  body=`<h2>Emulator</h2><p>Global settings · Bachata S4 0.2.8</p><div class="list">${row("advanced","PS4 settings","Graphics, performance, audio, controls and configuration files.","settings")}${row("drivers","Graphics drivers","System, Vortek, Turnip, PanVK or a compatible driver ZIP.","chip")}${row("sources","Manage games","Link a game folder or import a copy.","pad")}${row("about","About PPSS44","Version 0.2","help")}</div>`;
  }
  $(".right").innerHTML=body;
 }
@@ -135,7 +133,7 @@ function drawRight(){
 const help={
  heat:[["Try Cooler","Draws a smaller picture to reduce work. It may look a little softer.","540p"],["Frame timing","Shows pictures in order so the phone can wait for the screen.","Fifo"],["Game timing","Keep the usual timing. Raising this can speed up the entire game.","Auto"]],
  flicker:[["Compatibility","Tries a different way to move picture data. Restart the game to compare.","Try"],["Brighter highlights","If the picture looks washed out, try switching HDR off.","Off"],["Graphics drivers","Keep a working driver. If the game still draws incorrectly, try the phone driver or a compatible Turnip driver.","Compare"]],
- stuck:[["Folder access","Check that your folder still contains eboot.bin and sce_sys. Choose it again under Options if you moved it.","Check"],["How to run the game","Android drivers like V41 use the phone screen directly. Maxiboost can switch engines once if it stops before the first picture.","Auto"],["Game version","Updates can affect compatibility. Some games cannot run yet.","Check"]],
+ stuck:[["Folder access","Check that your folder still contains eboot.bin and sce_sys. Choose it again under Options if you moved it.","Check"],["How to run the game","System and Android drivers use Native Bionic. Linux drivers and Vortek use glibc. Choose another driver if the game fails to start.","Auto"],["Game version","Updates can affect compatibility. Some games cannot run yet.","Check"]],
  normal:[["How sound plays","Only change this if sound cuts out or crackles.","SDL"],["Save graphics files for testing","Keeps extra files for developers. Leave it off to save space.","Off"],["Reuse graphics work","Helps reduce stutter when returning to a scene.","On"],["When pictures appear","Shows the latest picture that is ready to display.","Mailbox"]]
 };
 function linkDialog(g=null){
@@ -172,7 +170,7 @@ function cover(data){
  pic.src="data:image/"+(data.startsWith("/9j/")?"jpeg":"png")+";base64,"+data;
 }
 function guide(){
- modal("Getting started",`<div class="list">${row("link","1. Play from folder","Choose the game folder containing eboot.bin, such as PS4/CUSA15000. The game stays there.","folder")}${row("sources","2. Start your game","Tap its tile on Home. Complete setup on the first run. To use a copy instead, pick Import a copy.","pad")}${row("settings","3. Choose a play style","Balanced is already selected. You can change it any time.","settings")}${row("controls","Controls","Touch, D-pad and buttons.","pad")}</div>`);
+ modal("Getting started",`<div class="list">${row("link","1. Play from folder","Choose the game folder containing eboot.bin, such as PS4/CUSA15000. The game stays there.","folder")}${row("sources","2. Start your game","Tap its tile on Home. Complete setup on the first run. To use a copy instead, pick Import a copy.","pad")}${row("settings","3. Set up graphics","Select a driver or use the system default. Open Game settings to override global settings.","settings")}${row("controls","Controls","Touch, D-pad and buttons.","pad")}</div>`);
 }
 let saveId="",savedList=[],saveIndex=0;
 function saves(id){
@@ -219,22 +217,24 @@ function action(a){
  case "askrestore":modal("Replace all saved progress?",`<p>This will replace every save slot for ${saveId} in PPSS44. The current progress will be backed up automatically before replacement. Make sure the game is closed.</p><div class="actions">${b("savelist","Cancel","","primary")}${b("restore","Replace saves")}</div>`);break;
  case "restore":zipAction("zipRestore");break;
 
- case "mbtip":modal("Maxiboost ON",`<p>Start with Balanced. Change one setting at a time and compare the same fight.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Driver","If a driver works well, keep it.","Keep")}${info("Phone getting warm?","Switch to the Cooler play style and restart the game.","540p")}</div><div class="actions">${b("settings","Play style","tune","primary")}${b("close","Done")}</div>`);break;
+ case "mbtip":modal("Maxiboost ON",`<p>Start with Balanced. Change one setting at a time and compare the same fight.</p><div class="list">${info("Dump Shaders","Skip writing debug files.","Off")}${info("Driver","If a driver works well, keep it.","Keep")}${info("Phone getting warm?","Switch to the Cooler play style and restart the game.","540p")}</div><div class="actions">${b("settings","Settings","tune","primary")}${b("close","Done")}</div>`);break;
 
- case "home":case "collection":case "settings":if(key==="settings")section="presets";show(key);break;
+ case "home":case "collection":case "settings":if(key==="settings")section="engine";show(key);break;
  case "select":if(index===+arg)action("activate");else choose(+arg);break;
  case "activate":action(titles()[index].act);break;
  case "tab":section=arg;show("settings");break;
- case "mode":state.mode=arg;persist();drawRight();footer();focusEl($(".right .selected"));action("apply");break;
+ case "mode":state.mode=arg;persist();drawRight();footer();focusEl($('[data-action="mode-'+arg+'"]'));action("apply");break;
+ case "defaults":modal("Reset preset values?",`<p>This clears global resolution, fullscreen, frame timing, shader, buffer, direct memory and audio backend choices. Your driver, game profiles and saves stay in place.</p><div class="actions">${b("close","Cancel")}${b("reset","Reset values","check","primary")}</div>`);break;
+ case "reset":closeModal();send("apply",{schemaVersion:1,values:{}});break;
  case "apply":send("apply",makeProfile(state.mode));break;
 
  case "sources":modal("Add a game",`<div class="list">${row("link","Play from folder","Choose the folder with eboot.bin, such as PS4/CUSA15000. PPSS44 checks the files once when you link them.","folder")}${row("library","Import a copy or manage games","Choose Add Game to copy a folder or install a PKG. This uses extra space.","pad")}${row("add","Restore a hidden shortcut","Show a game you unpinned from Home.","plus")}</div>`);break;
  case "link":case "unlink":closeModal();send(key,{id:arg});break;
  case "detach":if(g?.linked)modal("Remove folder link?",`<p>PPSS44 will forget this folder. Your game files and saves will stay where they are. ${g.local?"Your imported copy will appear on Home again.":""}</p><div class="actions">${b("close","Cancel","","primary")}${b("unlink-"+arg,"Remove link")}</div>`);break;
- case "advanced":case "library":case "play":closeModal();send(key,{id:g?.id||""});break;
+ case "drivers":case "advanced":case "library":case "play":closeModal();send(key,{id:g?.id||""});break;
  case "guide":guide();break;
  case "add":linkDialog();break;
- case "game":if(g)modal(g.title,`<p>${g.id}${g.linked?(g.missing?" · Folder unavailable. Reconnect storage or choose the folder again.":" · Playing directly from your folder."):""}${g.linked&&g.local?" An imported copy also exists.":""}</p>${g.linked&&g.scan?`<small>When linked · ${esc(g.scan)}</small>`:""}<div class="actions">${b("play-"+arg,"Start","start","primary")}${b("saves-"+arg,"Save Data","save")}${b("advanced-"+arg,"Game settings","tune")}${b("edit-"+arg,"Edit shortcut","settings")}${g.linked?b("link-"+arg,"Choose folder again","folder")+b("detach-"+arg,"Remove link"):b("link-"+arg,"Play from folder","folder")}${arg==="CUSA15000"?b("mbtip","Game tips","help"):""}</div>`);break;
+ case "game":if(g)modal(g.title,`<p>${g.id}${g.linked?(g.missing?" · Folder unavailable. Reconnect storage or choose the folder again.":" · Playing directly from your folder."):""}${g.linked&&g.local?" An imported copy also exists.":""}</p>${g.linked&&g.scan?`<small>When linked · ${esc(g.scan)}</small>`:""}<div class="actions">${b("play-"+arg,"Start","start","primary")}${b("saves-"+arg,"Save Data","save")}${b("advanced-"+arg,"Game settings","tune")}${b("drivers-"+arg,"Graphics driver","chip")}${b("edit-"+arg,"Edit shortcut","settings")}${g.linked?b("link-"+arg,"Choose folder again","folder")+b("detach-"+arg,"Remove link"):b("link-"+arg,"Play from folder","folder")}${arg==="CUSA15000"?b("mbtip","Game tips","help"):""}</div>`);break;
  case "edit":if(g)linkDialog(g);break;
  case "remove":activeId=editing;modal("Unpin this game?",`<p>Your game files and saves will stay where they are.</p><div class="actions">${b("close","Keep shortcut","","primary")}${b("confirm","Unpin")}</div>`);break;
  case "confirm":state.hiddenIds.push(activeId);state.games=state.games.filter(g=>g.id!==activeId);persist();index=0;show(page);break;

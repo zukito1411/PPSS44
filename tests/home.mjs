@@ -44,9 +44,13 @@ tap("capture");assert.equal(calls.at(-1)[0],"zipSnapshot");
 tap("copy-0");tap("zipout");assert.equal(calls.at(-1)[0],"zipOut");
 tap("askrestore");tap("restore");assert.equal(calls.at(-1)[0],"zipRestore");
 tap("close");
-tap("settings");tap("mode-cool");assert.equal(calls.at(-1)[0],"apply");
+tap("game-CUSA15000");tap("drivers-CUSA15000");
+assert.deepEqual(calls.at(-1),["drivers",'{"id":"CUSA15000"}']);
+tap("settings");tap("drivers");assert.deepEqual(calls.at(-1),["drivers",'{"id":""}']);
+tap("tab-presets");tap("mode-cool");assert.equal(calls.at(-1)[0],"apply");
 assert.equal(JSON.parse(calls.at(-1)[1]).values["gpu.internal_screen_height"],540);
 tap("mode-safe");assert.equal(JSON.parse(calls.at(-1)[1]).values["gpu.direct_memory_access_enabled"],false);
+tap("defaults");tap("reset");assert.deepEqual(JSON.parse(calls.at(-1)[1]).values,{});
 tap("tab-explain");
 for(const act of ["heat","flicker","normal","stuck"]){tap("help-"+act);assert.ok(q(".sheet"));tap("close");}
 tap("tab-look");tap("motion");tap("time");tap("controls");tap("close");

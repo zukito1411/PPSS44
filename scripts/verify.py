@@ -20,8 +20,8 @@ with ZipFile(sys.argv[1]) as apk:
     check(apk.testzip() is None, "bad APK CRC")
     for name in ('index.html', 'home.js', 'logo.png', 'ppss44-default.json'):
         check(apk.getinfo('assets/' + name).file_size > 0, name)
-    check(hashlib.sha256(apk.read('assets/drivers/turnip-gen8-EMULATOR.zip')).hexdigest() ==
-          '5144c05fc8f724cd282807e3c3a2acfb3524df743f8c8ef9591e93744f097297', 'Gen8 driver')
+    from release_catalog import verify
+    verify(apk)
     from bionic import check_native
     check_native(apk)
     v41 = apk.read('assets/drivers/Turnip_Gen8_V41.zip')
@@ -34,14 +34,6 @@ with ZipFile(sys.argv[1]) as apk:
     check(b'da3f9ea9' in apk.read("assets/licenses/mesa-gen8-v41-NOTICE.txt"), "V41 license")
     check(hashlib.sha256(apk.read("lib/arm64-v8a/libppss44_modern_loader.so")).hexdigest() ==
           "d16a74d8912546dbaff0fb580861170aca887c989e6dad3f5007f3a01decfb11", "Modern loader")
-    updated = apk.read('assets/drivers/gen8-v5.zip')
-    check(hashlib.sha256(updated).hexdigest() ==
-          '77f4435ceb1944c3bceacfbc9949f1c7b3d9b51cac3c6ef238bc8f8aa0bbf03e', 'Gen8 v5 checksum')
-    check(b'9c7e022' in apk.read('assets/licenses/mesa-gen8-v5-NOTICE.txt'), 'Gen8 v5 notice')
-    with ZipFile(io.BytesIO(updated)) as driver:
-        meta = json.loads(driver.read('meta.json'))
-        check(meta['schemaVersion'] == 1 and meta['abi'] == 'linux-aarch64-glibc', 'Gen8 metadata')
-        arm64(driver.read(meta['libraryName']), 'Gen8 v5')
     for lib in ('bachata_host_loader', 'bachata_custom_vulkan'):
         arm64(apk.read('lib/arm64-v8a/lib' + lib + '.so'), lib)
     dex = [apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes\d*\.dex', n)]
@@ -56,7 +48,7 @@ with ZipFile(sys.argv[1]) as apk:
     for value in ('space.co.ppss44.integrated', 'com.bachatas4.android.DeckActivity',
                   'com.bachatas4.android.runtime.process.GameService', ':ppss44_game', 'android.permission.MANAGE_EXTERNAL_STORAGE'):
         check(value.encode('utf-16le') in xml or value.encode() in xml, value)
-    for engine, count in [('shadps4', 86), ('box64', 118)]:
+    for engine, count in [('box64', 118)]:
         records = json.loads(apk.read('runtime-settings/' + engine + '.json'))
         check(len(records) == count and all(r['title'] and len(r['help']) >= 20 for r in records), engine + ' help')
     data = json.loads(apk.read('assets/runtime/manifest.json'))

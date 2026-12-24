@@ -23,15 +23,8 @@ import com.bachatas4.android.GameBoot
     private suspend fun runSession(gameId: String, relativePath: String, vulkanDriver: RuntimeVulkanDriver) {
         val boot = GameBoot(this, gameId)
         try {
-            do {
-                val result = runAttempt(gameId, relativePath, vulkanDriver, boot)
-                if (!boot.switchAfterEarlyExit(stopRequested)) {
-                    ManagedSession.update(if (stopRequested) ManagedSessionState.Stopped(0) else result)
-                    return
-                }
-                ManagedSession.update(ManagedSessionState.Preparing("Trying another engine…"))
-                kotlinx.coroutines.delay(400)
-            } while (!stopRequested)
+            val result = runAttempt(gameId, relativePath, vulkanDriver, boot)
+            ManagedSession.update(if (stopRequested) ManagedSessionState.Stopped(0) else result)
         } catch (cancelled: CancellationException) {
             ManagedSession.update(ManagedSessionState.Stopped(0))
             throw cancelled
@@ -51,26 +44,22 @@ import com.bachatas4.android.GameBoot
     edit(service, 'val outputFile = sessionLog.backendLog.toFile()', '''val outputFile = sessionLog.backendLog.toFile()
         val startedAt = System.currentTimeMillis()''')
     edit(service, 'val launchProfile = launchProfileProvider.resolve(gameId)', 'val launchProfile = boot.resolve(launchProfileProvider)')
-    edit(service, 'ManagedSession.update(ManagedSessionState.Preparing("runtime"))',
-         'ManagedSession.update(ManagedSessionState.Preparing(if (boot.second) "Starting the alternate engine…" else "runtime"))')
     edit(service, 'val installedRuntime = installRuntime()', '''val installedRuntime = when {
                 boot.nativeAndroid -> File(filesDir, "native-runtime").apply { mkdirs() }.toPath()
-                boot.modern -> installRuntime().resolve("modern")
-                else -> installRuntime()
+                else -> installRuntime().resolve("modern")
             }
             sessionLog.info("Runtime", when {
                 boot.nativeAndroid -> "Android 0.2.8"
-                boot.modern -> "ARM64 0.2.8"
-                else -> "ARM64 compatibility"
+                else -> "ARM64 0.2.8"
             })''')
-    edit(service, 'val nowNanos = System.nanoTime()', 'boot.onFrame()\n                        val nowNanos = System.nanoTime()')
+    edit(service, 'val nowNanos = System.nanoTime()', 'boot.frames++\n                        val nowNanos = System.nanoTime()')
     edit(service, '''                        ManagedSession.update(
                             ManagedSessionState.Failed(RuntimeErrorCode.CONTENT_INVALID, frame.substringAfter("code=")),
                         )''',
          '''                        val reason = frame.substringAfter("code=").substringBefore(" ")
-                        boot.invalid = reason == "CONTENT_INVALID"
+                        val invalid = reason == "CONTENT_INVALID"
                         failure = ManagedSessionState.Failed(RuntimeErrorCode.CONTENT_INVALID,
-                            if (boot.invalid) "The engine could not open this game. Check that your extracted files are complete."
+                            if (invalid) "The engine could not open this game. Check that your extracted files are complete."
                             else "The game stopped while starting ($reason).")''')
     edit(service, '''            ManagedSession.update(ManagedSessionState.Stopped(process?.exitCode))
         } catch (_: CancellationException) {

@@ -1,6 +1,6 @@
 """Apply PPSS44 to an unmodified checkout at the pinned revision. No network or signing."""
 from pathlib import Path
-import sys, shutil, hashlib, json
+import sys, shutil, json
 
 root = Path(__file__).resolve().parent.parent
 android = Path(sys.argv[1]).resolve() / 'android/BachataS4/app'
@@ -62,21 +62,6 @@ edit(app/'service/EmulationService.kt',
                     }
                     sessionJob = scope.launch { runSession(gameId, gamePath, RuntimeVulkanDriver.valueOf(driverName)) }
                         .also { active -> active.invokeOnCompletion { gate.set(false) } }""")
-edit(app/'BachataNavHost.kt','if (showDriverSelection) {','''if (showDriverSelection &&
-                        context.getSharedPreferences("ppss44", 0).getBoolean("autoDriver", false)) {
-                        goToLibraryClearingSetup()
-                    } else if (showDriverSelection) {''')
-
-# Use the upstream Mesa driver with its notice. Preserve the full driver manager.
-for path in ['drivers/turnip-gen8-EMULATOR.zip','licenses/mesa-turnip-gen8-NOTICE.txt']:
-    original=android/'src/playstore/assets'/path
-    out=src/'assets'/path
-    if path.endswith('.zip'):
-        if hashlib.sha256(original.read_bytes()).hexdigest()!='5144c05fc8f724cd282807e3c3a2acfb3524df743f8c8ef9591e93744f097297':
-            raise ValueError('Unexpected Turnip archive')
-    out.parent.mkdir(parents=True,exist_ok=True)
-    shutil.copyfile(original,out)
-
 # Keep the installer readable on narrow landscape screens.
 def component(name):
     (target,)=android.parent.glob('**/src/main/kotlin/**/'+name+'.kt')
@@ -84,7 +69,10 @@ def component(name):
 import direct, landscape, boot
 landscape.apply(component, edit)
 
-# Keep every engine key, choice, range and default. Replace only the two display strings.
+# Keep the pinned shadPS4 settings unchanged. Legacy Box64 profiles remain readable.
+import profiles, drivers
+direct.apply(android, component, edit)
+drivers.apply(android, component, edit)
 guide = {}
 for line in (root/'integration/help.txt').read_text().splitlines():
     key, title, help_text = line.split('|')
@@ -92,7 +80,7 @@ for line in (root/'integration/help.txt').read_text().splitlines():
         raise ValueError(f'Invalid explanation for {key}')
     guide[key] = (title, help_text)
 count = len(guide)
-for engine in ('shadps4', 'box64'):
+for engine in ('box64',):
     catalog = android.parent/'core/runtime/src/main/resources/runtime-settings'/(engine+'.json')
     records = json.loads(catalog.read_text())
     for spec in records:
@@ -101,7 +89,7 @@ for engine in ('shadps4', 'box64'):
 if guide:
     raise ValueError(f'Unused help entries {guide.keys()}')
 print(f'Checked plain-language help for all {count} settings.')
-direct.apply(android, component, edit)
+profiles.apply(component, edit)
 boot.apply(component, edit)
 import android_runtime
 android_runtime.apply(android, component, edit, manifest)

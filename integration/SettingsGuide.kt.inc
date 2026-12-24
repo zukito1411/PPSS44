@@ -1,6 +1,6 @@
 // Short labels are for display only. Stable names still select the original settings.
 private fun plainLabel(key: String): String = when (key) {
-    "Runtime" -> "Game settings"
+    "Runtime" -> "PS4 settings"
     "CPU" -> "Speed · CPU"
     "Drivers" -> "Graphics drivers"
     "RAW" -> "Expert editor"
@@ -8,12 +8,12 @@ private fun plainLabel(key: String): String = when (key) {
     "Touch Input" -> "Touch buttons"
     "Import" -> "Load settings"
     "Export" -> "Save settings"
-    "GPU" -> "Picture"
-    "Audio" -> "Sound"
-    "Input" -> "Controls"
-    "Vulkan" -> "Graphics tools"
-    "Debug" -> "Testing"
-    "Log" -> "Reports"
+    "GPU" -> "GPU"
+    "Audio" -> "Audio"
+    "Input" -> "Input"
+    "Vulkan" -> "Vulkan"
+    "Debug" -> "Debug"
+    "Log" -> "Log"
     "Debugging" -> "Tests"
     "Libraries" -> "Extra software"
     "Fragile or Legacy" -> "Older options"
@@ -46,7 +46,7 @@ private fun SettingEditor(
     onReset: (RuntimeSettingSpec) -> Unit,
 ) {
     val saved = state.profile.values[spec.id]
-    val reset = if (state.scope is ProfileScope.Game) "Use main setting" else "Auto"
+    val reset = if (state.scope is ProfileScope.Game && spec.scope != SettingScope.GAME_ONLY) "Use main setting" else "Auto"
     val initial = when (saved) {
         is JsonArray -> saved.joinToString(",") { (it as JsonPrimitive).content }
         else -> (saved as? JsonPrimitive)?.content.orEmpty()
@@ -66,6 +66,14 @@ private fun SettingEditor(
             HighlightedText(text = spec.title, query = state.query, style = MaterialTheme.typography.titleMedium)
             HighlightedText(text = spec.help, query = state.query,
                 style = MaterialTheme.typography.bodyMedium, color = BachataPalette.Secondary)
+            val inherited = state.global.values[spec.id]?.takeIf { spec.scope != SettingScope.GAME_ONLY }
+            val fallback = inherited ?: spec.defaultValue
+            if (saved == null) {
+                val origin = if (inherited != null) "Global" else "Default"
+                val label = (fallback as? JsonPrimitive)?.content ?: fallback?.toString()
+                Text("$origin · " + (label?.takeIf { it.isNotBlank() } ?: "Automatic"),
+                    color = BachataPalette.Accent, style = MaterialTheme.typography.bodySmall)
+            }
             if (spec.readOnlyReason != null) {
                 Text(spec.readOnlyReason.orEmpty(), color = BachataPalette.Secondary)
             } else if (spec.kind == SettingKind.BOOLEAN || spec.kind == SettingKind.ENUM) {

@@ -165,7 +165,7 @@ public abstract class HomeActivity extends Activity {
         if("website".equals(command)){
             startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/zukito1411/PPSS44")));return;
         }
-        if("library".equals(command)||"play".equals(command)||"advanced".equals(command)||"link".equals(command)||"unlink".equals(command)){
+        if("library".equals(command)||"play".equals(command)||"drivers".equals(command)||"advanced".equals(command)||"link".equals(command)||"unlink".equals(command)){
             JSONObject data=new JSONObject(value);
             String id=data.optString("id","");
             if((command.equals("play") || command.equals("unlink") || !id.isEmpty()) && !id.matches("[A-Z]{4}[0-9]{5}"))return;

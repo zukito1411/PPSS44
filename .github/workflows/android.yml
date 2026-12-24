@@ -1,7 +1,7 @@
 name: PPSS44 standalone Android
 on:
   push:
-    branches: [main]
+    branches: [main, 'ppss44/**']
   workflow_dispatch:
     inputs:
       rebuild_core:
